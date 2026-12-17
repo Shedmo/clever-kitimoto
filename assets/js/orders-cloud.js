@@ -262,6 +262,21 @@
     if (error) throw error;
   }
 
+  async function updateOrderBranch(orderId, branchId, branchName, notes = '') {
+    if (!init()) throw new Error('Cloud not ready');
+    const marker = '\n[CK_BRANCH:' + encodeURIComponent(branchId) + '|' + encodeURIComponent(branchName || '') + ']';
+    const row = { branch_id: branchId, branch_name: branchName || '', notes: notes + marker };
+    while (true) {
+      const { error } = await client.from(TABLE).update(row).eq('id', orderId);
+      if (!error) return;
+      const missingColumn = error.code === 'PGRST204'
+        ? error.message.match(/Could not find the '([^']+)' column of 'orders'/)?.[1]
+        : null;
+      if (!missingColumn || !OPTIONAL_ORDER_COLUMNS.has(missingColumn)) throw error;
+      delete row[missingColumn];
+    }
+  }
+
   function isTableMissing(error) {
     return error?.code === 'PGRST205' || /could not find the table/i.test(error?.message || '');
   }
@@ -594,6 +609,7 @@
     getOrderPaymentStatus,
     flushOrderOutbox,
     updateOrder,
+    updateOrderBranch,
     saveSale,
     saveSales,
     deleteSale,

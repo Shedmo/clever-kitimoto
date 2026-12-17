@@ -446,15 +446,15 @@
     const sub = $('branchBarSub');
     const barLabel = document.querySelector('.branch-bar-label');
     if (barLabel) {
-      barLabel.textContent = isBranchLocked() ? 'Tawi lako' : (isAllBranchesMode() ? 'Muhtasari' : 'Tawi la kazi');
+      barLabel.textContent = isBranchLocked() ? 'Tawi lako' : (isAllBranchesMode() ? 'Muhtasari' : 'Chuja tawi');
     }
     if (label) label.textContent = b?.name || '—';
     if (sub && b) {
       sub.textContent = isAllBranchesMode()
         ? 'Dashboard, ripoti, stock, na mauzo — matawi yote kwa pamoja'
         : isBranchLocked()
-        ? ([b.location, b.phone].filter(Boolean).join(' · ') || 'Umepewa tawi hili')
-        : ([b.location, b.phone].filter(Boolean).join(' · ') || 'Chagua tawi la kufanya kazi');
+        ? ([b.location, b.phone].filter(Boolean).join(' · ') || 'Oda na mauzo ya tawi hili')
+        : 'Oda na mauzo ya tawi hili' + ([b.location, b.phone].filter(Boolean).length ? ' · ' + [b.location, b.phone].filter(Boolean).join(' · ') : '');
     }
     $('app')?.classList.toggle('all-branches-mode', isAllBranchesMode());
     $('branchBar')?.classList.toggle('branch-bar-all', isAllBranchesMode());
@@ -472,6 +472,10 @@
     const name = ($('branchName')?.value || '').replace(/\s+/g, ' ').trim();
     const location = ($('branchLocation')?.value || '').replace(/\s+/g, ' ').trim();
     const phone = ($('branchPhone')?.value || '').replace(/\s+/g, ' ').trim();
+    const latText = ($('branchLat')?.value || '').trim();
+    const lngText = ($('branchLng')?.value || '').trim();
+    const lat = latText ? Number(latText) : null;
+    const lng = lngText ? Number(lngText) : null;
     if (!name) {
       showAdminToast('Weka jina la tawi.', 'warn');
       $('branchName')?.focus();
@@ -480,6 +484,12 @@
     if (phone && !/^[+0-9() -]{7,25}$/.test(phone)) {
       showAdminToast('Weka namba ya simu sahihi ya tawi.', 'warn');
       $('branchPhone')?.focus();
+      return;
+    }
+    if ((latText && !lngText) || (!latText && lngText) ||
+        (lat !== null && (!Number.isFinite(lat) || lat < -90 || lat > 90)) ||
+        (lng !== null && (!Number.isFinite(lng) || lng < -180 || lng > 180))) {
+      showAdminToast('Weka latitude na longitude sahihi pamoja, au acha zote wazi.', 'warn');
       return;
     }
     const button = $('registerBranchBtn');
@@ -500,6 +510,7 @@
         name,
         location: location || '',
         phone: phone || '',
+        ...(lat !== null && lng !== null ? { lat, lng } : {}),
         active: true,
         createdAt: new Date().toISOString()
       };
@@ -509,7 +520,7 @@
       await seedBranchSalesItemsInDatabase(branch.id);
       await saveDatabaseFirst(BRANCHES_KEY, [...list, branch]);
 
-      ['branchName', 'branchLocation', 'branchPhone'].forEach(id => { if ($(id)) $(id).value = ''; });
+      ['branchName', 'branchLocation', 'branchPhone', 'branchLat', 'branchLng'].forEach(id => { if ($(id)) $(id).value = ''; });
       updateBranchDraft();
       switchBranch(branch.id);
       showAdminToast('✓ Tawi limehifadhiwa Supabase na kufunguliwa: ' + name);
@@ -527,7 +538,9 @@
     const name = ($('branchName')?.value || '').replace(/\s+/g, ' ').trim();
     const location = ($('branchLocation')?.value || '').replace(/\s+/g, ' ').trim();
     const phone = ($('branchPhone')?.value || '').replace(/\s+/g, ' ').trim();
-    if (!name && !location && !phone) {
+    const lat = ($('branchLat')?.value || '').trim();
+    const lng = ($('branchLng')?.value || '').trim();
+    if (!name && !location && !phone && !lat && !lng) {
       draft.classList.add('hidden');
       draft.innerHTML = '';
       return;
@@ -535,7 +548,26 @@
     draft.classList.remove('hidden');
     draft.innerHTML = `
       <span class="branch-draft-icon" aria-hidden="true">👀</span>
-      <div><strong>Tawi litakaloanzishwa</strong><span>${escapeHtml(name || 'Weka jina la tawi')}${location ? ' · ' + escapeHtml(location) : ''}${phone ? ' · ' + escapeHtml(phone) : ''}</span></div>`;
+      <div><strong>Tawi litakaloanzishwa</strong><span>${escapeHtml(name || 'Weka jina la tawi')}${location ? ' · ' + escapeHtml(location) : ''}${phone ? ' · ' + escapeHtml(phone) : ''}${lat && lng ? ' · GPS tayari' : ''}</span></div>`;
+  }
+
+  function captureBranchLocation() {
+    if (!navigator.geolocation) {
+      showAdminToast('Kifaa hiki hakiwezi kupata eneo la sasa.', 'warn');
+      return;
+    }
+    const button = $('branchUseCurrentLocation');
+    if (button) { button.disabled = true; button.textContent = '⏳ Inatafuta eneo...'; }
+    navigator.geolocation.getCurrentPosition(position => {
+      $('branchLat').value = position.coords.latitude.toFixed(6);
+      $('branchLng').value = position.coords.longitude.toFixed(6);
+      updateBranchDraft();
+      showAdminToast('✓ Eneo la tawi limewekwa. Sajili tawi kuhifadhi.');
+      if (button) { button.disabled = false; button.textContent = '📍 Weka eneo la tawi hili'; }
+    }, () => {
+      showAdminToast('Eneo halikupatikana. Ruhusu location au weka coordinates mwenyewe.', 'warn');
+      if (button) { button.disabled = false; button.textContent = '📍 Weka eneo la tawi hili'; }
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
   }
 
   function renderBranchWorkspaceSummary(list) {
@@ -1650,6 +1682,16 @@
   function showLogin() {
     $('login')?.classList.remove('hidden');
     $('app')?.classList.add('hidden');
+  }
+
+  function applySellerEntry() {
+    if (new URLSearchParams(window.location.search).get('seller') !== '1') return;
+    const subtitle = document.querySelector('.login-sub');
+    const submit = document.querySelector('#loginForm button[type="submit"]');
+    if (subtitle) subtitle.textContent = 'Ingia kwa akaunti ya Muuzaji ili uanze kuuza haraka.';
+    if (submit) submit.textContent = '⚡ Ingia Mauzo Haraka →';
+    $('username')?.setAttribute('placeholder', 'Jina la akaunti ya muuzaji');
+    document.title = 'Clever Kitimoto — Mauzo Haraka';
   }
 
   function login() {
@@ -5571,13 +5613,16 @@ alter table public.app_storage replica identity full;`;
   }
 
   function getOrderBranchId(order) {
-    return order?.branchId || order?.branch_id || getBranches()[0]?.id || '';
+    return order?.branchId || order?.branch_id || '';
   }
 
   function getOrdersForCurrentBranch(orders = getOrders()) {
     if (isAllBranchesMode()) return orders;
     const branchId = getCurrentBranchId();
-    return orders.filter(order => getOrderBranchId(order) === branchId);
+    return orders.filter(order => {
+      const orderBranchId = getOrderBranchId(order);
+      return orderBranchId ? orderBranchId === branchId : !isBranchLocked();
+    });
   }
 
   function saveOrders(list) {
@@ -5618,6 +5663,29 @@ alter table public.app_storage replica identity full;`;
     renderOrders();
     renderDashboard();
     showAdminToast('✓ Oda: ' + orderStatusLabel(status));
+  }
+
+  async function assignOrderToCurrentBranch(orderId) {
+    if (!hasPerm('orders') || isBranchLocked() || isAllBranchesMode()) return;
+    const branch = getCurrentBranch();
+    if (!branch) return;
+    const order = getOrders().find(item => item.id === orderId);
+    if (!order) return;
+    try {
+      if (window.CleverOrdersCloud?.isEnabled()) {
+        await window.CleverOrdersCloud.updateOrderBranch(orderId, branch.id, branch.name, order.notes || '');
+      }
+      const latest = getOrders();
+      const idx = latest.findIndex(item => item.id === orderId);
+      if (idx < 0) return;
+      latest[idx] = { ...latest[idx], branchId: branch.id, branchName: branch.name };
+      saveOrders(latest);
+      renderOrders();
+      showAdminToast('✓ Oda imewekwa kwenye tawi: ' + branch.name);
+    } catch (err) {
+      console.error('Could not assign order branch', err);
+      showAdminToast('Oda haikupelekwa kwenye tawi. Jaribu tena: ' + (err.message || ''), 'warn');
+    }
   }
 
   function renderOrderStatusActions(order) {
@@ -5921,12 +5989,15 @@ alter table public.app_storage replica identity full;`;
       const sub = orderAmount(o) ? 'TSH ' + formatMoney(orderAmount(o)) : '—';
       const status = getOrderStatus(o);
       const statusActions = renderOrderStatusActions(o);
+      const orderBranchId = getOrderBranchId(o);
+      const orderBranch = orderBranchId ? (o.branchName || getBranchById(orderBranchId)?.name || orderBranchId) : '⚠ Tawi halijachaguliwa';
+      const canAssignBranch = !orderBranchId && !isAllBranchesMode() && !isBranchLocked() && hasPerm('orders');
       return `
         <article class="order-card order-status-${status}">
           <div class="order-card-head">
             <div>
               <strong>${escapeHtml(formatOrderDate(o.at))}</strong>
-              <span class="order-meta">${escapeHtml(o.channel === 'menu' ? 'Menu ya mtandaoni' : o.channel || '—')} · ${escapeHtml(paymentLabel(o.payment))} · 🏪 ${escapeHtml(o.branchName || getBranchById(getOrderBranchId(o))?.name || 'Tawi kuu')}</span>
+              <span class="order-meta">${escapeHtml(o.channel === 'menu' ? 'Menu ya mtandaoni' : o.channel || '—')} · ${escapeHtml(paymentLabel(o.payment))} · 🏪 ${escapeHtml(orderBranch)}</span>
               ${o.payment === 'snippe' ? '<span class="order-payment-badge payment-' + escapeHtml(o.paymentStatus || 'pending') + '">' + escapeHtml(paymentStatusLabel(o.paymentStatus || 'pending')) + '</span>' : ''}
               <span class="order-status-badge status-${status}">${escapeHtml(orderStatusLabel(status))}</span>
             </div>
@@ -5940,6 +6011,7 @@ alter table public.app_storage replica identity full;`;
             ${o.notes ? '<div class="order-row"><span>Maelezo</span><b>' + escapeHtml(o.notes) + '</b></div>' : ''}
           </div>
           ${items ? '<ul class="order-items">' + items + '</ul>' : ''}
+          ${canAssignBranch ? '<div class="order-status-actions"><button type="button" class="btn btn-save btn-sm" data-order-branch="' + escapeHtml(o.id) + '">Weka kwenye ' + escapeHtml(getCurrentBranch()?.name || 'tawi hili') + '</button></div>' : ''}
           ${statusActions ? '<div class="order-status-actions">' + statusActions + '</div>' : ''}
         </article>
       `;
@@ -5947,11 +6019,17 @@ alter table public.app_storage replica identity full;`;
     el.querySelectorAll('[data-order-status]').forEach(btn => {
       btn.addEventListener('click', () => updateOrderStatus(btn.dataset.orderStatus, btn.dataset.status));
     });
+    el.querySelectorAll('[data-order-branch]').forEach(btn => {
+      btn.addEventListener('click', () => assignOrderToCurrentBranch(btn.dataset.orderBranch));
+    });
     const sellerList = $('sellerOrdersList');
     if (sellerList) {
       sellerList.innerHTML = el.innerHTML;
       sellerList.querySelectorAll('[data-order-status]').forEach(btn => {
         btn.addEventListener('click', () => updateOrderStatus(btn.dataset.orderStatus, btn.dataset.status));
+      });
+      sellerList.querySelectorAll('[data-order-branch]').forEach(btn => {
+        btn.addEventListener('click', () => assignOrderToCurrentBranch(btn.dataset.orderBranch));
       });
     }
   }
@@ -5993,7 +6071,8 @@ alter table public.app_storage replica identity full;`;
       $('adminLayout')?.classList.toggle('sidebar-open');
     });
     $('registerBranchBtn')?.addEventListener('click', registerBranch);
-    ['branchName', 'branchLocation', 'branchPhone'].forEach(id => {
+    $('branchUseCurrentLocation')?.addEventListener('click', captureBranchLocation);
+    ['branchName', 'branchLocation', 'branchPhone', 'branchLat', 'branchLng'].forEach(id => {
       $(id)?.addEventListener('input', updateBranchDraft);
     });
     $('branchPhone')?.addEventListener('blur', () => {
@@ -6154,6 +6233,7 @@ alter table public.app_storage replica identity full;`;
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    applySellerEntry();
     bindEvents();
     if (isSessionValid()) showApp();
     else showLogin();

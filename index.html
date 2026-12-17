@@ -679,7 +679,11 @@
       <div class="booking-steps" aria-label="Hatua za kuagiza"><span class="active">1. Chagua chakula</span><i></i><span class="active">2. Tuma oda</span></div>
       <div class="checkout-title">Taarifa za kukufikia <span class="checkout-hint">Simu na mahali tu</span></div>
       <div class="checkout-grid">
-        <label class="ck-field full customer-branch-field" id="customerBranchField"><span>Tawi la kuhudumia</span><select id="custBranch"></select></label>
+        <div class="ck-field full customer-branch-field" id="customerBranchField">
+          <label for="custBranch">Chagua tawi lililo karibu nawe</label>
+          <select id="custBranch"></select>
+          <div class="customer-branch-tools"><button type="button" id="custLocateBranch">📍 Tafuta tawi lililo karibu</button><small id="customerBranchHint" aria-live="polite">Chagua tawi kwa eneo lake, au pata pendekezo la karibu.</small></div>
+        </div>
         <label class="ck-field full"><span>Namba ya simu *</span><input id="custPhone" type="tel" placeholder="07XX XXX XXX" autocomplete="tel" inputmode="tel" required></label>
         <label class="ck-field full"><span>Mahali pa delivery *</span><input id="custAddress" type="text" placeholder="Mtaa au alama ya karibu" autocomplete="street-address"></label>
         <details class="checkout-more full"><summary>Chaguo zaidi <span>(jina, muda, malipo, maelekezo)</span></summary>

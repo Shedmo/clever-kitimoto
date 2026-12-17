@@ -2051,6 +2051,10 @@ footer {
 .ck-field select { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-family: var(--font-body); font-size: .88rem; background: #fff; color: var(--ink); outline: none; }
 .ck-field select:focus { border-color: var(--maroon); box-shadow: 0 0 0 3px var(--gold-soft); }
 .customer-branch-field[hidden] { display: none; }
+.customer-branch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 2px; }
+.customer-branch-tools button { border: 0; padding: 2px 0; background: transparent; color: var(--maroon); font: 700 .76rem var(--font-body); text-align: left; cursor: pointer; }
+.customer-branch-tools button:disabled { opacity: .65; cursor: wait; }
+.customer-branch-tools small { color: var(--muted); font-size: .7rem; line-height: 1.4; }
 .ck-field input:focus { border-color: var(--maroon); box-shadow: 0 0 0 3px var(--gold-soft); }
 .pill-row { margin-bottom: 10px; }
 .pill-row:last-child { margin-bottom: 0; }

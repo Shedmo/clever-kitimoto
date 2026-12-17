@@ -20,6 +20,7 @@
   ];
   const OPEN_HOUR = 10;
   const CLOSE_HOUR = 23;
+  let customerBranchDistances = null;
 
   const HALF_KG_ITEMS = [
     { name: 'Choma', priceKey: 'choma', icon: '🔥', desc: 'Classic choma' },
@@ -367,10 +368,60 @@
     const field = document.getElementById('customerBranchField');
     if (!select || !field) return;
     const branches = getCustomerBranches();
-    select.innerHTML = branches.map(branch => '<option value="' + esc(branch.id) + '">' + esc(branch.name) +
-      (branch.location ? ' — ' + esc(branch.location) : '') + '</option>').join('');
+    const distances = customerBranchDistances || {};
+    const sorted = [...branches].sort((a, b) => {
+      const da = distances[a.id];
+      const db = distances[b.id];
+      return da == null ? (db == null ? 0 : 1) : db == null ? -1 : da - db;
+    });
+    select.innerHTML = sorted.map(branch => '<option value="' + esc(branch.id) + '">' + esc(branch.name) +
+      (branch.location ? ' — ' + esc(branch.location) : '') +
+      (distances[branch.id] != null ? ' · ' + formatBranchDistance(distances[branch.id]) : '') + '</option>').join('');
     if (branches.some(branch => branch.id === savedId)) select.value = savedId;
     field.hidden = branches.length < 2;
+  }
+
+  function formatBranchDistance(km) {
+    return km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+  }
+
+  function distanceBetweenKm(lat1, lon1, lat2, lon2) {
+    const radians = value => value * Math.PI / 180;
+    const dLat = radians(lat2 - lat1);
+    const dLon = radians(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function findNearbyCustomerBranch() {
+    const hint = document.getElementById('customerBranchHint');
+    const button = document.getElementById('custLocateBranch');
+    const branches = getCustomerBranches();
+    const mapped = branches.filter(branch => branch.lat !== '' && branch.lat != null && branch.lng !== '' && branch.lng != null &&
+      Number.isFinite(Number(branch.lat)) && Number.isFinite(Number(branch.lng)) &&
+      Number(branch.lat) >= -90 && Number(branch.lat) <= 90 && Number(branch.lng) >= -180 && Number(branch.lng) <= 180);
+    if (!mapped.length) {
+      if (hint) hint.textContent = 'Matawi hayajawekewa ramani bado. Chagua tawi kwa jina na eneo.';
+      return;
+    }
+    if (!navigator.geolocation) {
+      if (hint) hint.textContent = 'Kifaa hiki hakiwezi kutambua eneo. Chagua tawi kwa jina na eneo.';
+      return;
+    }
+    if (button) { button.disabled = true; button.textContent = '⏳ Inatafuta...'; }
+    navigator.geolocation.getCurrentPosition(position => {
+      const { latitude, longitude } = position.coords;
+      customerBranchDistances = Object.fromEntries(mapped.map(branch => [branch.id,
+        distanceBetweenKm(latitude, longitude, Number(branch.lat), Number(branch.lng))]));
+      const closest = mapped.reduce((best, branch) => !best || customerBranchDistances[branch.id] < customerBranchDistances[best.id] ? branch : best, null);
+      renderCustomerBranches(closest.id);
+      saveCheckout();
+      if (hint) hint.textContent = 'Tawi lililo karibu (umbali wa moja kwa moja): ' + closest.name + ' · ' + formatBranchDistance(customerBranchDistances[closest.id]) + '. Unaweza kuchagua jingine hapo juu.';
+      if (button) { button.disabled = false; button.textContent = '📍 Tafuta tawi lililo karibu'; }
+    }, () => {
+      if (hint) hint.textContent = 'Eneo halikupatikana. Ruhusu location au chagua tawi kwa jina na eneo.';
+      if (button) { button.disabled = false; button.textContent = '📍 Tafuta tawi lililo karibu'; }
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
   }
 
   function saveCheckout() {
@@ -1762,6 +1813,7 @@
       document.getElementById(id)?.addEventListener('input', saveCheckout);
     });
     document.getElementById('custBranch')?.addEventListener('change', saveCheckout);
+    document.getElementById('custLocateBranch')?.addEventListener('click', findNearbyCustomerBranch);
     document.querySelectorAll('.pill-group').forEach(group => {
       group.addEventListener('click', e => {
         const pill = e.target.closest('.pill');

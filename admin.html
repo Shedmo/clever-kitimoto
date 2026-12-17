@@ -75,7 +75,7 @@
         </div>
       </div>
       <div class="branch-bar-right" id="branchBarRight">
-        <label class="sr-only" for="branchSelect">Chagua tawi</label>
+        <label class="sr-only" for="branchSelect">Chuja oda na mauzo kwa tawi</label>
         <select id="branchSelect" class="branch-select"></select>
       </div>
     </div>
@@ -136,7 +136,11 @@
         <div class="field"><label for="branchName">Jina la tawi <span class="required-mark">*</span></label><input id="branchName" placeholder="Mfano: Clever Kitimoto — Mbezi" autocomplete="organization" maxlength="80"></div>
         <div class="field"><label for="branchLocation">Mahali</label><input id="branchLocation" placeholder="Mfano: Dar es Salaam, Mbezi" autocomplete="address-level2" maxlength="100"></div>
         <div class="field"><label for="branchPhone">Simu ya tawi</label><input id="branchPhone" type="tel" inputmode="tel" placeholder="Mfano: 0683 497 330" autocomplete="tel" maxlength="25"></div>
+        <div class="field"><label for="branchLat">Latitude (ramani)</label><input id="branchLat" type="number" step="any" min="-90" max="90" placeholder="Itajazwa kwa GPS"></div>
+        <div class="field"><label for="branchLng">Longitude (ramani)</label><input id="branchLng" type="number" step="any" min="-180" max="180" placeholder="Itajazwa kwa GPS"></div>
       </div>
+      <button class="btn btn-back btn-sm" type="button" id="branchUseCurrentLocation">📍 Weka eneo la tawi hili</button>
+      <p class="panel-note panel-note-tight">Jaza GPS ukiwa kwenye tawi ili wateja wapate tawi lililo karibu kwa usahihi.</p>
       <div class="branch-draft hidden" id="branchDraft" aria-live="polite"></div>
       <div class="branch-create-actions">
         <p class="branch-create-note">☁️ Matawi mapya huhifadhiwa Supabase kwanza, kisha kufunguliwa moja kwa moja. Unganisha database kwenye Zana kabla ya kusajili.</p>

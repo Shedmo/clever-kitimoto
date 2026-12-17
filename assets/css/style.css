@@ -1375,7 +1375,8 @@ footer {
   gap: 8px;
 }
 .order-panel-actions .btn { padding: 12px 14px; font-size: 0.82rem; }
-#cartSend { min-height: 54px; font-size: 0.92rem !important; box-shadow: 0 8px 22px rgba(122, 21, 21, 0.24); }
+#cartSaveSystem { min-height: 54px; font-size: 0.92rem !important; box-shadow: 0 8px 22px rgba(122, 21, 21, 0.24); }
+#cartSendWhatsApp { min-height: 48px; }
 
 .dialog-open { overflow: hidden; }
 .order-replace-dialog {

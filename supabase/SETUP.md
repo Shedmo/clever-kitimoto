@@ -9,11 +9,18 @@ Config is in `assets/js/cloud-config.js` (enabled).
 1. Open [SQL Editor for this project](https://supabase.com/dashboard/project/vvtipknififdybbmrduo/sql/new)
 2. Copy all of `schema.sql` into a new query and click **Run**.
 3. The script creates or updates `orders`, `sales`, and `app_storage`, enables Realtime, and seeds the default main branch, starting POS products, and menu prices. It is safe to run again and will not replace existing cloud records.
-4. Open Admin → **Zana** → **Jaribu Muunganisho** to verify the app connection.
+4. Run `secure-auth-migration.sql` to remove the compatibility policies that expose staff data.
+5. Open Admin → **Zana** → **Jaribu Muunganisho** to verify the app connection.
+
+## Secure staff sign-in
+
+Staff sign in to `admin.html` with their Supabase Auth email and password. There are no built-in shared passwords. Create staff users in Supabase Authentication, then assign their role in `auth.users.raw_app_meta_data` using trusted Supabase Dashboard SQL or server tooling. Use `role: admin`, `manager`, or `seller`; sellers also need a `branch_id` matching a branch ID. Never set these claims from browser code or `user_metadata`.
+
+The migration keeps public menu and branch reads and customer order submission available. Reading orders, sales, stock, and staff records requires a signed-in staff account; seller database access is limited to the branch claim. Do not retain any old permissive `*_public_*` policies after running the migration. The publishable key remains visible in browser code by design; keep service-role and payment secrets server-side.
 
 ## Snippe online payment
 
-Customer checkout now offers Snippe mobile-money checkout. Each menu order adds a clearly shown **TSh 200 service fee** once per order. The order is saved first, Snippe collects the exact total on its hosted checkout page, and the signed webhook changes the order payment state to **Imelipwa** only after confirmation.
+Customer checkout offers Snippe mobile-money checkout. The order total is the menu total; there is no service fee, and delivery is paid separately. The order is saved first, Snippe collects the exact order total on its hosted checkout page, and the signed webhook changes the order payment state to **Imelipwa** only after confirmation.
 
 1. **Rotate the Snippe API key that was pasted into chat.** Treat that key as exposed. Create a replacement with the `collection:create` scope; do not paste it into this repository or the browser.
 2. In the Snippe dashboard, copy the account's webhook signing secret. Keep both values private.
@@ -38,4 +45,4 @@ Local browser data that is not already in Supabase is uploaded when the app next
 
 ## Security note
 
-The current static app uses a publishable key and custom client-side staff accounts. Its compatibility policies allow public read/write access, so app data is not private and should not contain sensitive information. Never put an `sb_secret` key in this project. Private multi-user access requires moving staff login to Supabase Auth and tightening row-level security.
+Browser code can always be inspected; this setup protects data and staff actions with Supabase Auth and row-level security rather than trying to hide front-end source. Existing users should change any passwords previously shared in the older built-in login.

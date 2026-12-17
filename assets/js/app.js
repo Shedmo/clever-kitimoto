@@ -9,7 +9,6 @@
   const CUSTOMER_KEY = 'cleverKitimotoCustomerV1';
   const LAST_ORDER_KEY = 'cleverKitimotoLastOrderV1';
   const ORDER_HISTORY_KEY = 'cleverKitimotoOrderHistoryV1';
-  const ORDER_SERVICE_FEE = 200;
   const VISIT_LOG_KEY = 'cleverKitimotoVisitLogV1';
   const VISITOR_ID_KEY = 'cleverKitimotoVisitorIdV1';
   const DELIVERY_NOTE = 'Bei ya delivery ni kwa mteja';
@@ -188,28 +187,25 @@
     const title = document.getElementById('orderPanelTitle');
     const subtitle = document.getElementById('orderPanelSubtitle');
     if (title) title.textContent = 'Weka Oda Yako';
-    if (subtitle) subtitle.textContent = 'Chagua menu, weka taarifa, kisha tuma oda moja kwa moja kwenye mfumo';
+    if (subtitle) subtitle.textContent = 'Kagua oda yako, kisha hifadhi kwenye mfumo au tuma kupitia WhatsApp.';
   }
 
   let lastSubmittedOrderMessage = '';
-  function showOrderConfirmation(record, synced, message, whatsappOpened = false) {
+  function showOrderConfirmation(record, synced, message) {
     const confirmation = document.getElementById('orderConfirmation');
     const body = document.querySelector('.order-panel-body');
     const footer = document.querySelector('.order-panel-foot');
     const reference = String(record.id || '').replace(/^ord-/, '').slice(0, 8).toUpperCase();
-    const whatsappInstruction = whatsappOpened
-      ? 'WhatsApp imefunguliwa; bonyeza Tuma ndani ya app.'
-      : 'Bonyeza kitufe cha WhatsApp hapa chini, kisha Tuma ujumbe.';
     const statusMessage = message || (synced
-      ? 'Oda imehifadhiwa kwenye mfumo. Muuzaji ataiona kwenye dashibodi. ' + whatsappInstruction
-      : 'Oda itasawazishwa kwenye mfumo intaneti ikirudi. ' + whatsappInstruction);
+      ? 'Oda imehifadhiwa kwenye mfumo. Muuzaji ataiona kwenye dashibodi.'
+      : 'Oda imehifadhiwa kwenye kifaa na itasawazishwa mfumo intaneti ikirudi.');
     document.getElementById('orderConfirmationMessage').textContent = statusMessage;
     document.getElementById('orderConfirmationId').textContent = reference || '—';
     document.getElementById('orderConfirmationTotal').textContent = 'TSH ' + formatMoney(Number(record.total) || Number(record.subtotal) || 0);
     document.getElementById('orderConfirmationEyebrow').textContent = synced ? 'ODA IMEHIFADHIWA' : 'ODA INASAWAZISHWA';
     document.getElementById('orderConfirmationHeadline').textContent = synced ? 'Asante! Oda yako imepokelewa.' : 'Oda yako imehifadhiwa kwa muda.';
     const whatsappFallback = document.getElementById('orderConfirmationWhatsApp');
-    if (whatsappFallback) whatsappFallback.hidden = whatsappOpened || !lastSubmittedOrderMessage;
+    if (whatsappFallback) whatsappFallback.hidden = !lastSubmittedOrderMessage;
     document.getElementById('orderPanelTitle').textContent = synced ? 'Oda Imepokelewa' : 'Oda Inasawazishwa';
     document.getElementById('orderPanelSubtitle').textContent = 'Hifadhi namba ya oda yako kwa ufuatiliaji.';
     if (confirmation) confirmation.hidden = false;
@@ -299,7 +295,15 @@
 
   function formatPrice(key) {
     const v = getPrices()[key];
-    return v != null ? v : defaults[key] || '—';
+    const value = v != null ? v : defaults[key];
+    return value == null ? '—' : formatPriceValue(value);
+  }
+
+  function formatPriceValue(value) {
+    const raw = String(value ?? '').trim();
+    if (!raw) return '—';
+    const amount = Number(raw.replace(/[^\d.-]/g, ''));
+    return Number.isFinite(amount) ? formatMoney(amount) : raw;
   }
 
   function esc(v) {
@@ -313,8 +317,9 @@
       const k = el.dataset.price;
       const v = getPrices()[k];
       if (v != null) {
-        if (el.dataset.pricePrefix === 'tsh') el.textContent = 'TSH ' + v;
-        else el.textContent = v;
+        const display = formatPriceValue(v);
+        if (el.dataset.pricePrefix === 'tsh') el.textContent = 'TSH ' + display;
+        else el.textContent = display;
       }
     });
     renderKisiniaQuickOrder();
@@ -477,19 +482,21 @@
       panel.classList.toggle('lipa-active', lipa);
     }
     const activePay = document.querySelector('#paymentPills .pill.active')?.dataset.val;
-    const sendBtn = document.getElementById('cartSend');
-    if (sendBtn && !orderSending) sendBtn.textContent = activePay === 'snippe' ? 'Endelea kulipa na tuma oda →' : 'Tuma oda kupitia WhatsApp →';
+    const sendBtn = document.getElementById('cartSaveSystem');
+    if (sendBtn && !orderSending) sendBtn.textContent = activePay === 'snippe' ? '✓ Hifadhi na endelea kulipa' : '✓ Weka oda kwenye mfumo';
     const snippeNote = document.getElementById('snippeNote');
     if (snippeNote) snippeNote.hidden = activePay !== 'snippe';
   }
 
   function setOrderSubmitting(submitting) {
     orderSending = submitting;
-    const sendBtn = document.getElementById('cartSend');
-    if (sendBtn) {
-      sendBtn.disabled = submitting;
-      sendBtn.textContent = submitting ? '⏳ Inahifadhi oda...' : '';
+    const saveBtn = document.getElementById('cartSaveSystem');
+    const whatsappBtn = document.getElementById('cartSendWhatsApp');
+    if (saveBtn) {
+      saveBtn.disabled = submitting;
+      saveBtn.textContent = submitting ? '⏳ Inahifadhi oda...' : '';
     }
+    if (whatsappBtn) whatsappBtn.disabled = submitting;
     if (!submitting) toggleLipaPanel();
   }
 
@@ -560,8 +567,8 @@
       items,
       status: 'pending'
     };
-    record.serviceFee = cart.length ? ORDER_SERVICE_FEE : 0;
-    record.total = record.subtotal + record.serviceFee;
+    record.serviceFee = 0;
+    record.total = record.subtotal;
     record.paymentStatus = 'unpaid';
     const history = loadOrderHistory();
     history.unshift(record);
@@ -976,7 +983,7 @@
     document.getElementById('orderRepeatLastBtn')?.addEventListener('click', reorderLast);
   }
 
-  function buildCartMessage() {
+  function buildCartMessage({ whatsappOnly = false } = {}) {
     const c = getCheckout();
     const lines = ['Habari Clever Kitimoto, naomba kuagiza:', ''];
 
@@ -986,7 +993,7 @@
     lines.push('Aina: ' + (c.fulfillment === 'pickup' ? 'Pickup' : 'Delivery'));
     if (c.fulfillment === 'delivery' && c.address) lines.push('Mahali: ' + c.address);
     lines.push('Muda: ' + scheduleLabel(c));
-    lines.push('Malipo: ' + paymentLabel(c.payment));
+    lines.push('Malipo: ' + (whatsappOnly && c.payment === 'snippe' ? 'Tutakubaliana kupitia WhatsApp' : paymentLabel(c.payment)));
     if (c.payment === 'lipa') lines.push('Lipa namba: ' + lipaNumbersLine());
     if (c.notes) lines.push('Maelezo: ' + c.notes);
     if (c.phone) lines.push('');
@@ -1012,9 +1019,8 @@
 
     if (moneyTotal > 0) {
       lines.push('', 'Jumla ya menu: TSH ' + formatMoney(moneyTotal));
-      lines.push('Ada ya huduma: TSH ' + formatMoney(ORDER_SERVICE_FEE));
-      lines.push('JUMLA: TSH ' + formatMoney(moneyTotal + ORDER_SERVICE_FEE) + ' (bila delivery)');
-      if (c.payment === 'snippe') lines.push('Malipo salama ya Snippe yatafunguka baada ya kuhifadhi oda.');
+      lines.push('JUMLA: TSH ' + formatMoney(moneyTotal) + ' (bila delivery)');
+      if (c.payment === 'snippe' && !whatsappOnly) lines.push('Kiungo salama cha malipo ya Snippe kitafunguka baada ya kuhifadhi oda.');
     }
     lines.push('', 'Delivery: ' + DELIVERY_NOTE);
     lines.push('', 'Asante!');
@@ -1078,7 +1084,7 @@
   }
 
   function getCartGrandTotal() {
-    return getCartTotal() + (cart.length ? ORDER_SERVICE_FEE : 0);
+    return getCartTotal();
   }
 
   function getLivePrice(el) {
@@ -1346,8 +1352,6 @@
     }
 
     if (subtotalEl) subtotalEl.textContent = moneyTotal > 0 ? 'TSH ' + formatMoney(moneyTotal) : '—';
-    const feeEl = document.getElementById('orderServiceFee');
-    if (feeEl) feeEl.textContent = 'TSH ' + formatMoney(cart.length ? ORDER_SERVICE_FEE : 0);
     if (grandEl) grandEl.textContent = moneyTotal > 0 ? 'TSH ' + formatMoney(grandTotal) : '—';
     renderOrderHalfKgStrip();
     renderOrderRepeatStrip();
@@ -1510,7 +1514,8 @@
       openOrderPanel();
     });
 
-    document.getElementById('cartSend')?.addEventListener('click', () => sendCart());
+    document.getElementById('cartSaveSystem')?.addEventListener('click', () => saveCartToSystem());
+    document.getElementById('cartSendWhatsApp')?.addEventListener('click', () => sendCartViaWhatsApp());
     document.getElementById('itemCustomizerClose')?.addEventListener('click', closeItemCustomizer);
     document.getElementById('itemCustomizerBackdrop')?.addEventListener('click', closeItemCustomizer);
     document.getElementById('itemCustomizerAdd')?.addEventListener('click', addConfiguredItemToCart);
@@ -1535,72 +1540,64 @@
     return message + '\nNamba ya oda: ' + (reference || '—');
   }
 
-  function openReservedWhatsApp(tab, message) {
-    if (!tab || tab.closed) return false;
-    try {
-      tab.location.href = waLink(message);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  async function sendCart() {
+  function validateCartCheckout() {
     if (orderSending) return;
     if (!cart.length) {
       showToast('Oda haina kitu — ongeza menu kwanza');
       openOrderPanel();
-      return;
+      return null;
     }
     const c = getCheckout();
     if (!c.phone) {
       showToast('Tafadhali weka namba ya simu');
       openOrderPanel();
       document.getElementById('custPhone')?.focus();
-      return;
+      return null;
     }
     if (c.phone.replace(/\D/g, '').length < 9) {
       showToast('Tafadhali weka namba sahihi ya simu');
       document.getElementById('custPhone')?.focus();
-      return;
+      return null;
     }
     if (c.fulfillment === 'delivery' && !c.address) {
       showToast('Weka mahali pa delivery ili tukufikie');
       openOrderPanel();
       document.getElementById('custAddress')?.focus();
-      return;
+      return null;
     }
     if (c.timing === 'scheduled' && (!c.scheduleDate || !c.scheduleTime)) {
       showToast('Weka tarehe na muda wa oda yako');
       openOrderPanel();
       document.getElementById('custScheduleDate')?.focus();
-      return;
+      return null;
     }
     saveCheckout();
+    return c;
+  }
+
+  async function saveCartToSystem() {
+    if (orderSending) return;
+    const c = validateCartCheckout();
+    if (!c) return;
     localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(cart));
     const orderMessage = buildCartMessage();
-    // Reserve the WhatsApp window during the button click; populate it only after saving.
-    const whatsappTab = window.open('about:blank', '_blank');
     setOrderSubmitting(true);
     document.getElementById('reorderBtn')?.removeAttribute('hidden');
 
     if (c.payment === 'snippe') {
       let savedRecord = null;
-      let whatsappOpened = false;
       try {
         const result = await saveOrderRecord();
         if (!result.cloud) {
-          whatsappTab?.close();
-          showToast('Hatuwezi kuanza malipo: oda haijahifadhiwa kwenye database. Angalia intaneti kisha jaribu tena.');
+          showToast('Oda haijaingia kwenye mfumo. Angalia intaneti au muunganisho kisha jaribu tena.');
           setOrderSubmitting(false);
           return;
         }
         savedRecord = result.record;
         lastSubmittedOrderMessage = orderWhatsAppMessage(savedRecord, orderMessage);
-        whatsappOpened = openReservedWhatsApp(whatsappTab, lastSubmittedOrderMessage);
         if (!result.synced) {
           setOrderSubmitting(false);
-          showOrderConfirmation(savedRecord, false, 'Oda itasawazishwa kwenye mfumo intaneti ikirudi. ' + (whatsappOpened ? 'WhatsApp imefunguliwa; bonyeza Tuma.' : 'Fungua WhatsApp kwa kutumia kitufe hapa chini.'), whatsappOpened);
+          showOrderConfirmation(savedRecord, false, 'Oda imehifadhiwa kwenye kifaa na itasawazishwa intaneti ikirudi.');
           return;
         }
         const payment = await window.CleverOrdersCloud.createSnippeCheckout(result.record.id);
@@ -1610,9 +1607,8 @@
         console.warn('Snippe checkout could not start', err);
         setOrderSubmitting(false);
         if (savedRecord) {
-          showOrderConfirmation(savedRecord, true, 'Oda imehifadhiwa kwenye mfumo, lakini malipo hayakuanza. ' + (whatsappOpened ? 'WhatsApp imefunguliwa; bonyeza Tuma.' : 'Fungua WhatsApp kwa kutumia kitufe hapa chini.'), whatsappOpened);
+          showOrderConfirmation(savedRecord, true, 'Oda imehifadhiwa kwenye mfumo, lakini malipo hayakuanza. ' + (err.message || 'Jaribu tena au wasiliana na muuzaji.'));
         } else {
-          whatsappTab?.close();
           showToast('Oda haijahifadhiwa kwenye mfumo. Angalia intaneti kisha jaribu tena.');
         }
       }
@@ -1623,21 +1619,26 @@
       result = await saveOrderRecord();
     } catch (err) {
       console.error('Unable to save order on this device', err);
-      whatsappTab?.close();
       showToast('Imeshindikana kuhifadhi oda. Tafadhali jaribu tena.');
       setOrderSubmitting(false);
       return;
     }
     if (!result.cloud) {
-      whatsappTab?.close();
-      showToast('Database haijaunganishwa. Oda haikutumwa kwenye mfumo; jaribu tena baadaye.');
+      showToast('Database haijaunganishwa. Oda haijaingia kwenye mfumo; jaribu tena baadaye.');
       setOrderSubmitting(false);
       return;
     }
     lastSubmittedOrderMessage = orderWhatsAppMessage(result.record, orderMessage);
-    const whatsappOpened = openReservedWhatsApp(whatsappTab, lastSubmittedOrderMessage);
     setOrderSubmitting(false);
-    showOrderConfirmation(result.record, result.synced, '', whatsappOpened);
+    showOrderConfirmation(result.record, result.synced);
+  }
+
+  function sendCartViaWhatsApp() {
+    if (orderSending) return;
+    const c = validateCartCheckout();
+    if (!c) return;
+    openWhatsApp(buildCartMessage({ whatsappOnly: true }));
+    showToast('WhatsApp imefunguliwa. Kagua ujumbe kisha bonyeza Tuma.');
   }
 
   function findKisiniaItem(priceKey) {
@@ -2017,10 +2018,10 @@
         <div class="card-body">
           <h3>${esc(x.name)}</h3>
           <p class="card-desc">${esc(x.desc || 'Clever Kitimoto — served hot.')}</p>
-          <div class="price-main">TSH ${esc(x.price)}${x.size ? ` <small>· ${esc(x.size)}</small>` : ''}</div>
+          <div class="price-main">TSH ${esc(formatPriceValue(x.price))}${x.size ? ` <small>· ${esc(x.size)}</small>` : ''}</div>
           <div class="card-actions">
-            <button class="btn btn-add btn-sm" data-item="${esc(x.name)}" data-detail="${esc(x.size || '')}" data-price-val="${esc(x.price)}">+ Add</button>
-            <button class="btn btn-primary btn-sm btn-order-now" type="button" data-item="${esc(x.name)}" data-detail="${esc(x.size || '')}" data-price-val="${esc(x.price)}">Weka Oda</button>
+            <button class="btn btn-add btn-sm" data-item="${esc(x.name)}" data-detail="${esc(x.size || '')}" data-price-val="${esc(formatPriceValue(x.price))}">+ Add</button>
+            <button class="btn btn-primary btn-sm btn-order-now" type="button" data-item="${esc(x.name)}" data-detail="${esc(x.size || '')}" data-price-val="${esc(formatPriceValue(x.price))}">Weka Oda</button>
           </div>
         </div>
       </article>

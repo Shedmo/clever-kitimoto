@@ -25,11 +25,7 @@
     seller: 'Muuzaji'
   };
 
-  const DEFAULT_ACCOUNTS = [
-    { user: 'clever', pass: 'Clever@2026', role: 'admin', protected: true },
-    { user: 'manager', pass: 'Manager@2026', role: 'manager' },
-    { user: 'seller', pass: 'Seller@2026', role: 'seller', branchId: 'br-main' }
-  ];
+  const DEFAULT_ACCOUNTS = [];
 
   const PERMS = {
     admin: ['dashboard', 'orders', 'users', 'visits', 'export', 'reports', 'prices', 'menus', 'save', 'reset', 'clear', 'sales', 'sales_items', 'sales_clear', 'sales_manage', 'stock_add', 'expenses', 'branches', 'staff_manage', 'backup', 'eod'],
@@ -231,6 +227,8 @@
   function getAssignedBranchId(user) {
     const u = (user || getSession()?.user || '').toLowerCase();
     if (!u) return '';
+    const session = getSession();
+    if (session?.user?.toLowerCase() === u && session.branchId) return session.branchId;
     const map = getStaffBranchMap();
     if (map[u]) return map[u];
     const acct = getAccountByUser(u);
@@ -1350,11 +1348,11 @@
     return !!getSession();
   }
 
-  function createSession(user, role) {
+  function createSession(user, role, branchId) {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
       user,
       role,
-      branchId: role === 'seller' ? getAssignedBranchId(user) : null,
+      branchId: role === 'seller' ? (branchId || '') : null,
       exp: Date.now() + 8 * 60 * 60 * 1000
     }));
   }
@@ -1694,7 +1692,7 @@
     document.title = 'Clever Kitimoto — Mauzo Haraka';
   }
 
-  function login() {
+  async function login() {
     const now = Date.now();
     if (now < lockedUntil) {
       const sec = Math.ceil((lockedUntil - now) / 1000);
@@ -1702,44 +1700,37 @@
       return;
     }
 
-    const user = ($('username')?.value || '').trim().toLowerCase();
+    const email = ($('username')?.value || '').trim().toLowerCase();
     const pass = $('password')?.value || '';
 
-    if (!user || !pass) {
-      setError('Weka jina la mtumiaji na nenosiri.');
+    if (!email || !pass) {
+      setError('Weka barua pepe na nenosiri.');
       return;
     }
-
-    const account = findAccount(user, pass);
-
-    if (account) {
-      if (account.role === 'seller') {
-        initBranches();
-        initStaffBranches();
-        const branchId = getAssignedBranchId(account.user);
-        const branch = getBranchById(branchId);
-        if (!branch || branch.active === false) {
-          setError('Tawi la muuzaji halipatikani. Wasiliana na Admin.');
-          return;
-        }
-      }
-      attempts = 0;
-      setError('');
-      createSession(account.user, account.role);
-      showApp();
+    const cfg = window.CleverOrdersCloud?.config?.();
+    const sb = window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey
+      ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+    if (!sb) { setError('Supabase haijaunganishwa. Wasiliana na Admin.'); return; }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+    const user = data?.user;
+    const role = user?.app_metadata?.role;
+    const branchId = user?.app_metadata?.branch_id || '';
+    if (error || !user || !['admin', 'manager', 'seller'].includes(role)) {
+      if (user) await sb.auth.signOut();
+      setError(error ? 'Barua pepe au nenosiri si sahihi.' : 'Akaunti haina jukumu lililoruhusiwa. Wasiliana na Admin.');
+      $('password').value = '';
+      $('password')?.focus();
       return;
     }
-
-    attempts += 1;
-    if (attempts >= MAX_ATTEMPTS) {
-      lockedUntil = now + LOCK_MS;
-      attempts = 0;
-      setError('Jaribio nyingi. Akaunti imefungwa kwa dakika 1.');
+    if (role === 'seller' && !branchId) {
+      await sb.auth.signOut();
+      setError('Akaunti ya muuzaji haina tawi lililowekwa. Wasiliana na Admin.');
       return;
     }
-    setError('Jina la mtumiaji au nenosiri si sahihi. (' + (MAX_ATTEMPTS - attempts) + ' majaribio yamesalia)');
-    $('password').value = '';
-    $('password')?.focus();
+    attempts = 0;
+    setError('');
+    createSession(user.email, role, branchId);
+    showApp();
   }
 
   function logout() {
@@ -1748,6 +1739,10 @@
     window.CleverOrdersCloud?.stopSalesSync();
     window.CleverCloudSync?.stopSync();
     stopSmartSync();
+    const cfg = window.CleverOrdersCloud?.config?.();
+    if (window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey) {
+      window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey).auth.signOut().catch(() => {});
+    }
     cloudOrdersCache = null;
     cloudOrdersUnsub = null;
     cloudSalesCache = null;
@@ -5176,7 +5171,7 @@
   function exportOrdersCsv() {
     const orders = getOrders();
     if (!orders.length) { alert('Hakuna oda za kupakua.'); return; }
-    const header = ['Tarehe', 'Simu', 'Channel', 'Malipo', 'Hali ya malipo', 'Aina', 'Mahali', 'Maelezo', 'Ada TSH', 'Jumla TSH', 'Bidhaa'];
+    const header = ['Tarehe', 'Simu', 'Channel', 'Malipo', 'Hali ya malipo', 'Aina', 'Mahali', 'Maelezo', 'Jumla TSH', 'Bidhaa'];
     const rows = [header.join(',')];
     orders.forEach(o => {
       const items = (o.items || []).map(i =>
@@ -5195,7 +5190,6 @@
         csvEscape(o.fulfillment === 'pickup' ? 'Pickup' : 'Delivery'),
         csvEscape(o.address),
         csvEscape(o.notes),
-        csvEscape(o.serviceFee || 0),
         csvEscape(orderAmount(o)),
         csvEscape(items)
       ].join(','));
@@ -6006,7 +6000,6 @@ alter table public.app_storage replica identity full;`;
           <div class="order-card-body">
             <div class="order-row"><span>Simu</span><b>${escapeHtml(o.phone || '—')}</b></div>
             <div class="order-row"><span>Aina</span><b>${escapeHtml(o.fulfillment === 'pickup' ? 'Pickup' : 'Delivery')}</b></div>
-            ${Number(o.serviceFee) > 0 ? '<div class="order-row"><span>Ada ya huduma</span><b>TSH ' + formatMoney(Number(o.serviceFee)) + '</b></div>' : ''}
             ${o.address ? '<div class="order-row"><span>Mahali</span><b>' + escapeHtml(o.address) + '</b></div>' : ''}
             ${o.notes ? '<div class="order-row"><span>Maelezo</span><b>' + escapeHtml(o.notes) + '</b></div>' : ''}
           </div>
@@ -6235,7 +6228,17 @@ alter table public.app_storage replica identity full;`;
   document.addEventListener('DOMContentLoaded', () => {
     applySellerEntry();
     bindEvents();
-    if (isSessionValid()) showApp();
-    else showLogin();
+    const cfg = window.CleverOrdersCloud?.config?.();
+    if (window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey) {
+      const authClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      authClient.auth.getSession().then(({ data }) => {
+        const user = data?.session?.user;
+        const role = user?.app_metadata?.role;
+        if (user && ['admin', 'manager', 'seller'].includes(role)) {
+          createSession(user.email, role, user.app_metadata.branch_id);
+          showApp();
+        } else { clearSession(); showLogin(); }
+      });
+    } else showLogin();
   });
 })();

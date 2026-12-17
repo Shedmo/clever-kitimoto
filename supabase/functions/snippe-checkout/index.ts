@@ -5,7 +5,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const SERVICE_FEE = 200;
 
 function respond(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -119,7 +118,7 @@ async function createCheckout(body: Record<string, unknown>) {
   if (error || !order) return respond({ error: "Oda haijapatikana mtandaoni." }, 404);
   if (order.payment !== "snippe") return respond({ error: "Oda hii haijachagua malipo ya Snippe." }, 409);
   if (order.payment_status === "completed") return respond({ error: "Oda hii tayari imelipiwa." }, 409);
-  if (Number(order.service_fee) !== SERVICE_FEE || Number(order.total) !== Number(order.subtotal) + SERVICE_FEE) {
+  if (Number(order.total) !== Number(order.subtotal)) {
     return respond({ error: "Jumla ya oda si sahihi. Fungua upya oda na ujaribu tena." }, 409);
   }
   if (Number(order.total) < 500) return respond({ error: "Kiasi cha malipo kiko chini ya kiwango cha Snippe." }, 400);
@@ -142,8 +141,6 @@ async function createCheckout(body: Record<string, unknown>) {
   }).filter((item: { unit_price: number }) => item.unit_price > 0);
   const itemTotal = lineItems.reduce((sum: number, item: { unit_price: number }) => sum + item.unit_price, 0);
   if (itemTotal !== Number(order.subtotal)) return respond({ error: "Bei za oda hazilingani. Fungua upya menu na ujaribu tena." }, 409);
-  lineItems.push({ name: "Ada ya huduma", quantity: 1, unit_price: SERVICE_FEE });
-
   const redirect = new URL(siteUrl);
   redirect.searchParams.set("snippe_return", "1");
   redirect.searchParams.set("order_id", order.id);

@@ -303,7 +303,9 @@
     const raw = String(value ?? '').trim();
     if (!raw) return '—';
     const amount = Number(raw.replace(/[^\d.-]/g, ''));
-    return Number.isFinite(amount) ? formatMoney(amount) : raw;
+    return Number.isFinite(amount)
+      ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(amount)
+      : raw;
   }
 
   function esc(v) {

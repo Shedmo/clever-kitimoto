@@ -11,6 +11,7 @@ Config is in `assets/js/cloud-config.js` (enabled).
 3. The script creates or updates `orders`, `sales`, and `app_storage`, enables Realtime, and seeds the default main branch, starting POS products, and menu prices. It is safe to run again and will not replace existing cloud records.
 4. Run `secure-auth-migration.sql` to remove the compatibility policies that expose staff data.
 5. Open Admin → **Zana** → **Jaribu Muunganisho** to verify the app connection.
+6. Run `order-status-tracking.sql` to let customers look up the latest order status using their order reference and phone number. This function returns only the status fields and does not expose the orders table to anonymous readers.
 
 ## Secure staff sign-in
 

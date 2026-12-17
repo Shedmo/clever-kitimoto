@@ -252,6 +252,16 @@
     return data ? { status: data.payment_status || 'pending', reference: data.payment_reference || '' } : null;
   }
 
+  async function lookupCustomerOrder(reference, phone) {
+    if (!init()) throw new Error('Ufuatiliaji wa oda haujaunganishwa.');
+    const { data, error } = await client.rpc('customer_order_status', {
+      p_order_reference: String(reference || '').trim(),
+      p_phone: String(phone || '').trim()
+    });
+    if (error) throw error;
+    return Array.isArray(data) ? (data[0] || null) : data;
+  }
+
   async function updateOrder(orderId, patch) {
     if (!init()) throw new Error('Cloud not ready');
     const row = {};
@@ -607,6 +617,7 @@
     createSnippeCheckout,
     checkSnippeAvailability,
     getOrderPaymentStatus,
+    lookupCustomerOrder,
     flushOrderOutbox,
     updateOrder,
     updateOrderBranch,

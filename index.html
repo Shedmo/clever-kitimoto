@@ -34,6 +34,7 @@
       <a href="#packages">Packages</a>
       <a href="#zege">Zege</a>
       <a href="#sides">Sides</a>
+      <a href="#trackOrder">Fuatilia Oda</a>
     </nav>
     <div class="nav-actions">
       <button class="cart-nav-btn" id="openOrderPanel" type="button" aria-label="Angalia oda">
@@ -57,6 +58,7 @@
     <a href="#packages">Kisinia Packages</a>
     <a href="#zege">Kisinia Zege</a>
     <a href="#sides">Chipsi & Sides</a>
+    <a href="#trackOrder">📍 Fuatilia Oda</a>
     <a href="admin.html">Admin Panel</a>
     <a href="admin.html?seller=1">⚡ Mauzo Haraka (Muuzaji)</a>
     <a href="#" id="mobileOpenOrder">🛒 Angalia Oda Yako</a>
@@ -543,6 +545,21 @@
   </div>
 </div>
 
+<section class="order-tracking section" id="trackOrder" aria-labelledby="trackOrderTitle">
+  <div class="section-head">
+    <div><div class="kicker">Ufuatiliaji</div><h2 id="trackOrderTitle">Fuatilia oda yako</h2></div>
+    <p>Weka namba ya oda na simu uliyotumia kuagiza.</p>
+  </div>
+  <form class="order-tracking-form" id="orderTrackingForm">
+    <label for="trackingReference">Namba ya oda</label>
+    <input id="trackingReference" name="reference" type="text" placeholder="Mfano: 8F2A91C04B7D" maxlength="12" autocomplete="off" required>
+    <label for="trackingPhone">Namba ya simu ya oda</label>
+    <input id="trackingPhone" name="phone" type="tel" placeholder="07XX XXX XXX" inputmode="tel" autocomplete="tel" required>
+    <button class="btn btn-primary" type="submit" id="trackingSubmit">Tafuta hali ya oda</button>
+  </form>
+  <div class="order-tracking-result" id="orderTrackingResult" role="status" aria-live="polite" hidden></div>
+</section>
+
 <section class="section faq-section" id="faq">
   <div class="section-head">
     <div><div class="kicker">Maswali</div><h2>FAQ</h2></div>
@@ -662,6 +679,7 @@
       <p id="orderConfirmationMessage">Oda imehifadhiwa kwenye mfumo na muuzaji ataiona.</p>
       <div class="order-confirmation-ref"><span>Namba ya oda</span><strong id="orderConfirmationId"></strong></div>
       <div class="order-confirmation-total"><span>Jumla ya oda</span><strong id="orderConfirmationTotal"></strong></div>
+      <button type="button" class="btn btn-ghost" id="orderConfirmationTrack">📍 Angalia hali ya oda</button>
       <button type="button" class="btn btn-ghost" id="orderConfirmationWhatsApp" hidden>📲 Tuma nakala kwa WhatsApp (hiari)</button>
       <button type="button" class="btn btn-primary" id="orderConfirmationClose">Rudi kwenye menu</button>
     </section>
@@ -803,6 +821,6 @@
 <script src="assets/js/orders-cloud.js"></script>
 <script src="assets/js/cloud-sync.js"></script>
 <script src="assets/js/smart-sync.js"></script>
-<script src="assets/js/app.js?v=20261217-price-format"></script>
+<script src="assets/js/app.js?v=20261217-order-tracking"></script>
 </body>
 </html>

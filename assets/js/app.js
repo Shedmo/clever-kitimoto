@@ -195,13 +195,17 @@
     const confirmation = document.getElementById('orderConfirmation');
     const body = document.querySelector('.order-panel-body');
     const footer = document.querySelector('.order-panel-foot');
-    const reference = String(record.id || '').replace(/^ord-/, '').slice(0, 8).toUpperCase();
+    const reference = String(record.id || '').replace(/^ord-/, '').slice(-12).toUpperCase();
     const statusMessage = message || (synced
       ? 'Oda imehifadhiwa kwenye mfumo. Muuzaji ataiona kwenye dashibodi.'
       : 'Oda imehifadhiwa kwenye kifaa na itasawazishwa mfumo intaneti ikirudi.');
     document.getElementById('orderConfirmationMessage').textContent = statusMessage;
     document.getElementById('orderConfirmationId').textContent = reference || '—';
     document.getElementById('orderConfirmationTotal').textContent = 'TSH ' + formatMoney(Number(record.total) || Number(record.subtotal) || 0);
+    const trackingReference = document.getElementById('trackingReference');
+    const trackingPhone = document.getElementById('trackingPhone');
+    if (trackingReference) trackingReference.value = reference;
+    if (trackingPhone) trackingPhone.value = record.phone || '';
     document.getElementById('orderConfirmationEyebrow').textContent = synced ? 'ODA IMEHIFADHIWA' : 'ODA INASAWAZISHWA';
     document.getElementById('orderConfirmationHeadline').textContent = synced ? 'Asante! Oda yako imepokelewa.' : 'Oda yako imehifadhiwa kwa muda.';
     const whatsappFallback = document.getElementById('orderConfirmationWhatsApp');
@@ -1522,8 +1526,17 @@
     document.getElementById('itemCustomizerBackdrop')?.addEventListener('click', closeItemCustomizer);
     document.getElementById('itemCustomizerAdd')?.addEventListener('click', addConfiguredItemToCart);
     document.getElementById('orderConfirmationClose')?.addEventListener('click', closeOrderPanel);
+    document.getElementById('orderConfirmationTrack')?.addEventListener('click', () => {
+      closeOrderPanel();
+      document.getElementById('trackOrder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('orderTrackingForm')?.requestSubmit();
+    });
     document.getElementById('orderConfirmationWhatsApp')?.addEventListener('click', () => {
       if (lastSubmittedOrderMessage) openWhatsApp(lastSubmittedOrderMessage);
+    });
+    document.getElementById('orderTrackingForm')?.addEventListener('submit', event => {
+      event.preventDefault();
+      lookupCustomerOrderStatus();
     });
 
     document.addEventListener('keydown', e => {
@@ -1536,9 +1549,51 @@
     document.getElementById('shareMenuBtn')?.addEventListener('click', shareMenu);
     document.getElementById('reorderBtn')?.addEventListener('click', reorderLast);
   }
+
+  const CUSTOMER_ORDER_STATUS = {
+    pending: 'Oda imepokelewa',
+    preparing: 'Oda inaandaliwa',
+    ready: 'Oda iko tayari',
+    delivered: 'Oda imewasilishwa',
+    cancelled: 'Oda imefutwa'
+  };
+
+  async function lookupCustomerOrderStatus() {
+    const form = document.getElementById('orderTrackingForm');
+    const result = document.getElementById('orderTrackingResult');
+    const button = document.getElementById('trackingSubmit');
+    const reference = document.getElementById('trackingReference')?.value.trim();
+    const phone = document.getElementById('trackingPhone')?.value.trim();
+    if (!form || !result || !reference || !phone) return;
+    result.hidden = false;
+    result.className = 'order-tracking-result is-loading';
+    result.textContent = 'Inatafuta hali ya oda…';
+    if (button) button.disabled = true;
+    try {
+      const order = await window.CleverOrdersCloud?.lookupCustomerOrder?.(reference, phone);
+      if (!order) {
+        result.className = 'order-tracking-result is-error';
+        result.textContent = 'Hatukupata oda. Hakiki namba ya oda na simu uliyotumia.';
+        return;
+      }
+      const status = CUSTOMER_ORDER_STATUS[order.status] || 'Oda inapitiwa';
+      const updated = order.status_at
+        ? new Date(order.status_at).toLocaleString('sw-TZ', { dateStyle: 'medium', timeStyle: 'short' })
+        : 'Bado haijasasishwa';
+      result.className = 'order-tracking-result is-success';
+      result.innerHTML = '<strong>' + esc(status) + '</strong><span>Namba ya oda: ' + esc(order.order_reference) + '</span><small>Ilisasishwa: ' + esc(updated) + '</small>';
+    } catch (error) {
+      result.className = 'order-tracking-result is-error';
+      result.textContent = error?.message?.includes('function')
+        ? 'Ufuatiliaji haujawezeshwa bado. Wasiliana nasi kwa simu.'
+        : 'Imeshindikana kuangalia oda. Jaribu tena baada ya muda mfupi.';
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
   let orderSending = false;
   function orderWhatsAppMessage(record, message) {
-    const reference = String(record?.id || '').replace(/^ord-/, '').slice(0, 8).toUpperCase();
+    const reference = String(record?.id || '').replace(/^ord-/, '').slice(-12).toUpperCase();
     return message + '\nNamba ya oda: ' + (reference || '—');
   }
 

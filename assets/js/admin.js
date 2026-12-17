@@ -1700,11 +1700,17 @@
       return;
     }
 
-    const email = ($('username')?.value || '').trim().toLowerCase();
+    const loginName = ($('username')?.value || '').trim().toLowerCase();
     const pass = $('password')?.value || '';
 
-    if (!email || !pass) {
-      setError('Weka barua pepe na nenosiri.');
+    if (!loginName || !pass) {
+      setError('Weka username au barua pepe pamoja na nenosiri.');
+      return;
+    }
+    const usernameEmails = { admin: 'clever@gmail.com', clever: 'clever@gmail.com' };
+    const email = loginName.includes('@') ? loginName : usernameEmails[loginName];
+    if (!email) {
+      setError('Username hii haijaunganishwa na akaunti ya barua pepe.');
       return;
     }
     const cfg = window.CleverOrdersCloud?.config?.();

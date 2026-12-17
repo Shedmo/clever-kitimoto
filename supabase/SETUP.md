@@ -15,7 +15,7 @@ Config is in `assets/js/cloud-config.js` (enabled).
 
 ## Secure staff sign-in
 
-Staff sign in to `admin.html` with their Supabase Auth email and password. There are no built-in shared passwords. Create staff users in Supabase Authentication, then assign their role in `auth.users.raw_app_meta_data` using trusted Supabase Dashboard SQL or server tooling. Use `role: admin`, `manager`, or `seller`; sellers also need a `branch_id` matching a branch ID. Never set these claims from browser code or `user_metadata`.
+Staff sign in to `admin.html` with their Supabase Auth email and password. The admin login accepts `admin` or `clever` as aliases for `clever@gmail.com`; other staff should use their email until their usernames are explicitly mapped in the login code. There are no built-in shared passwords. Create staff users in Supabase Authentication, then assign their role in `auth.users.raw_app_meta_data` using trusted Supabase Dashboard SQL or server tooling. Use `role: admin`, `manager`, or `seller`; sellers also need a `branch_id` matching a branch ID. Never set these claims from browser code or `user_metadata`.
 
 The migration keeps public menu and branch reads and customer order submission available. Reading orders, sales, stock, and staff records requires a signed-in staff account; seller database access is limited to the branch claim. Do not retain any old permissive `*_public_*` policies after running the migration. The publishable key remains visible in browser code by design; keep service-role and payment secrets server-side.
 

@@ -334,6 +334,9 @@
   }
 
   function getCheckout() {
+    const branches = getCustomerBranches();
+    const branchSelect = document.getElementById('custBranch');
+    const selectedBranch = branches.find(branch => branch.id === branchSelect?.value) || branches[0];
     return {
       name: document.getElementById('custName')?.value.trim() || '',
       phone: document.getElementById('custPhone')?.value.trim() || '',
@@ -343,8 +346,31 @@
       payment: document.querySelector('#paymentPills .pill.active')?.dataset.val || 'mpesa',
       timing: document.querySelector('#timingPills .pill.active')?.dataset.val || 'asap',
       scheduleDate: document.getElementById('custScheduleDate')?.value || '',
-      scheduleTime: document.getElementById('custScheduleTime')?.value || ''
+      scheduleTime: document.getElementById('custScheduleTime')?.value || '',
+      branchId: selectedBranch?.id || 'br-main',
+      branchName: selectedBranch?.name || 'Main branch'
     };
+  }
+
+  function getCustomerBranches() {
+    try {
+      const branches = JSON.parse(localStorage.getItem('cleverKitimotoBranchesV1') || '[]');
+      const active = Array.isArray(branches) ? branches.filter(branch => branch?.id && branch.active !== false) : [];
+      return active.length ? active : [{ id: 'br-main', name: 'Clever Kitimoto — Main' }];
+    } catch {
+      return [{ id: 'br-main', name: 'Clever Kitimoto — Main' }];
+    }
+  }
+
+  function renderCustomerBranches(savedId = '') {
+    const select = document.getElementById('custBranch');
+    const field = document.getElementById('customerBranchField');
+    if (!select || !field) return;
+    const branches = getCustomerBranches();
+    select.innerHTML = branches.map(branch => '<option value="' + esc(branch.id) + '">' + esc(branch.name) +
+      (branch.location ? ' — ' + esc(branch.location) : '') + '</option>').join('');
+    if (branches.some(branch => branch.id === savedId)) select.value = savedId;
+    field.hidden = branches.length < 2;
   }
 
   function saveCheckout() {
@@ -361,6 +387,7 @@
       set('custNotes', c.notes);
       set('custScheduleDate', c.scheduleDate);
       set('custScheduleTime', c.scheduleTime);
+      renderCustomerBranches(c.branchId || '');
       if (c.fulfillment) setPillActive('fulfillmentPills', c.fulfillment);
       const snippeOption = document.getElementById('snippePaymentOption');
       if (c.payment === 'snippe' && snippeOption?.hidden) setPillActive('paymentPills', 'mpesa');
@@ -370,6 +397,7 @@
       toggleLipaPanel();
       toggleScheduleFields();
     } catch { /* noop */ }
+    renderCustomerBranches(document.getElementById('custBranch')?.value || '');
   }
 
   function setPillActive(groupId, val) {
@@ -383,7 +411,11 @@
   function toggleAddressField() {
     const pickup = document.querySelector('#fulfillmentPills .pill.active')?.dataset.val === 'pickup';
     const addr = document.getElementById('custAddress')?.closest('.ck-field');
-    if (addr) addr.style.display = pickup ? 'none' : '';
+    if (addr) {
+      addr.style.display = pickup ? 'none' : '';
+      const input = addr.querySelector('input');
+      if (input) input.required = !pickup;
+    }
   }
 
   function toggleLipaPanel() {
@@ -395,7 +427,7 @@
     }
     const activePay = document.querySelector('#paymentPills .pill.active')?.dataset.val;
     const sendBtn = document.getElementById('cartSend');
-    if (sendBtn && !orderSending) sendBtn.textContent = activePay === 'snippe' ? '🔒 Hifadhi, Lipa na WhatsApp' : '✓ Hifadhi na WhatsApp';
+    if (sendBtn && !orderSending) sendBtn.textContent = activePay === 'snippe' ? 'Endelea kulipa na tuma oda →' : 'Tuma oda kupitia WhatsApp →';
     const snippeNote = document.getElementById('snippeNote');
     if (snippeNote) snippeNote.hidden = activePay !== 'snippe';
   }
@@ -462,6 +494,8 @@
       id: 'ord-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12)),
       at: new Date().toISOString(),
       channel: 'menu',
+      branchId: c.branchId,
+      branchName: c.branchName,
       phone: c.phone,
       address: c.address,
       notes: [
@@ -897,6 +931,7 @@
 
     if (c.phone) lines.push('Simu: ' + c.phone);
     if (c.name) lines.push('Jina: ' + c.name);
+    if (c.branchName) lines.push('Tawi la huduma: ' + c.branchName);
     lines.push('Aina: ' + (c.fulfillment === 'pickup' ? 'Pickup' : 'Delivery'));
     if (c.fulfillment === 'delivery' && c.address) lines.push('Mahali: ' + c.address);
     lines.push('Muda: ' + scheduleLabel(c));
@@ -1473,6 +1508,11 @@
       document.getElementById('custPhone')?.focus();
       return;
     }
+    if (c.phone.replace(/\D/g, '').length < 9) {
+      showToast('Tafadhali weka namba sahihi ya simu');
+      document.getElementById('custPhone')?.focus();
+      return;
+    }
     if (c.fulfillment === 'delivery' && !c.address) {
       showToast('Weka mahali pa delivery ili tukufikie');
       openOrderPanel();
@@ -1715,11 +1755,13 @@
 
   function initCheckout() {
     loadCheckout();
+    renderCustomerBranches();
     const dateInput = document.getElementById('custScheduleDate');
     if (dateInput) dateInput.min = new Date().toISOString().slice(0, 10);
     ['custName', 'custPhone', 'custAddress', 'custNotes', 'custScheduleDate', 'custScheduleTime'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', saveCheckout);
     });
+    document.getElementById('custBranch')?.addEventListener('change', saveCheckout);
     document.querySelectorAll('.pill-group').forEach(group => {
       group.addEventListener('click', e => {
         const pill = e.target.closest('.pill');

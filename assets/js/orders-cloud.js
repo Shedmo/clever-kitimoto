@@ -76,15 +76,20 @@
   }
 
   function toRow(order) {
+    const branchMarker = order.branchId
+      ? '\n[CK_BRANCH:' + encodeURIComponent(order.branchId) + '|' + encodeURIComponent(order.branchName || '') + ']'
+      : '';
     return {
       id: order.id,
       at: order.at || new Date().toISOString(),
       channel: order.channel || '',
       phone: order.phone || '',
       address: order.address || '',
-      notes: order.notes || '',
+      notes: (order.notes || '') + branchMarker,
       fulfillment: order.fulfillment || '',
       payment: order.payment || '',
+      branch_id: order.branchId || null,
+      branch_name: order.branchName || null,
       subtotal: Number(order.subtotal) || 0,
       service_fee: Number(order.serviceFee) || 0,
       total: Number(order.total) || Number(order.subtotal) || 0,
@@ -99,16 +104,42 @@
     };
   }
 
+  // Existing Supabase projects may still have the original orders schema.
+  // Retry without newer payment/total columns when PostgREST identifies one
+  // as missing, so normal menu orders still reach the cloud before migration.
+  const OPTIONAL_ORDER_COLUMNS = new Set([
+    'service_fee', 'total', 'payment_status', 'payment_reference',
+    'payment_checkout_url', 'payment_session_created_at', 'branch_id', 'branch_name'
+  ]);
+
+  async function upsertOrder(order) {
+    const row = toRow(order);
+    while (true) {
+      const { error } = await client.from(TABLE).upsert(row);
+      if (!error) return;
+      const missingColumn = error.code === 'PGRST204'
+        ? error.message.match(/Could not find the '([^']+)' column of 'orders'/)?.[1]
+        : null;
+      if (!missingColumn || !OPTIONAL_ORDER_COLUMNS.has(missingColumn)) throw error;
+      delete row[missingColumn];
+      console.warn('Saving order with the current legacy Supabase columns; run customer-orders-migration.sql to store ' + missingColumn + '.');
+    }
+  }
+
   function fromRow(row) {
+    const notes = row.notes || '';
+    const branchMarker = notes.match(/\n?\[CK_BRANCH:([^|]+)\|([^\]]*)\]$/);
     return {
       id: row.id,
       at: row.at,
       channel: row.channel,
       phone: row.phone,
       address: row.address,
-      notes: row.notes,
+      notes: branchMarker ? notes.slice(0, branchMarker.index) : notes,
       fulfillment: row.fulfillment,
       payment: row.payment,
+      branchId: row.branch_id || (branchMarker ? decodeURIComponent(branchMarker[1]) : ''),
+      branchName: row.branch_name || (branchMarker ? decodeURIComponent(branchMarker[2]) : ''),
       subtotal: Number(row.subtotal) || 0,
       serviceFee: Number(row.service_fee) || 0,
       total: Number(row.total) || Number(row.subtotal) || 0,
@@ -143,8 +174,7 @@
     for (const order of queued) {
       try {
         if (!init()) break;
-        const { error } = await client.from(TABLE).upsert(toRow(order));
-        if (error) throw error;
+        await upsertOrder(order);
         const current = readOrderOutbox().filter(item => item.id !== order.id);
         writeOrderOutbox(current);
         saved += 1;
@@ -183,8 +213,7 @@
     }
     try {
       if (!init()) throw new Error('Supabase haijaunganishwa');
-      const { error } = await client.from(TABLE).upsert(toRow(order));
-      if (error) throw error;
+      await upsertOrder(order);
       writeOrderOutbox(readOrderOutbox().filter(item => item.id !== order.id));
     } catch (cause) {
       const error = new Error('Oda ipo salama kwenye kifaa na itajaribu kuhifadhiwa mtandaoni tena.');

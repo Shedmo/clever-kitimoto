@@ -19,6 +19,8 @@ create table if not exists public.orders (
   notes text,
   fulfillment text,
   payment text,
+  branch_id text,
+  branch_name text,
   subtotal numeric not null default 0,
   service_fee numeric not null default 0,
   total numeric not null default 0,
@@ -39,6 +41,8 @@ alter table public.orders add column if not exists address text;
 alter table public.orders add column if not exists notes text;
 alter table public.orders add column if not exists fulfillment text;
 alter table public.orders add column if not exists payment text;
+alter table public.orders add column if not exists branch_id text;
+alter table public.orders add column if not exists branch_name text;
 alter table public.orders add column if not exists subtotal numeric not null default 0;
 alter table public.orders add column if not exists service_fee numeric not null default 0;
 alter table public.orders add column if not exists total numeric not null default 0;

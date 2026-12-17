@@ -4872,10 +4872,9 @@
     `;
   }
 
-  function renderOrdersSummary() {
+  function renderOrdersSummary(orders = getOrdersForCurrentBranch()) {
     const el = $('ordersSummary');
     if (!el) return;
-    const orders = getOrders();
     const total = orders.reduce((s, o) => s + orderAmount(o), 0);
     const pending = orders.filter(o => getOrderStatus(o) === 'pending').length;
     const preparing = orders.filter(o => getOrderStatus(o) === 'preparing').length;
@@ -5571,6 +5570,16 @@ alter table public.app_storage replica identity full;`;
     }
   }
 
+  function getOrderBranchId(order) {
+    return order?.branchId || order?.branch_id || getBranches()[0]?.id || '';
+  }
+
+  function getOrdersForCurrentBranch(orders = getOrders()) {
+    if (isAllBranchesMode()) return orders;
+    const branchId = getCurrentBranchId();
+    return orders.filter(order => getOrderBranchId(order) === branchId);
+  }
+
   function saveOrders(list) {
     if (window.CleverOrdersCloud?.isEnabled()) {
       cloudOrdersCache = list;
@@ -5890,10 +5899,10 @@ alter table public.app_storage replica identity full;`;
   function renderOrders() {
     const el = $('ordersList');
     if (!el) return;
-    renderOrdersSummary();
+    const orders = getOrdersForCurrentBranch();
+    renderOrdersSummary(orders);
     renderDashboard();
     renderUsers();
-    const orders = getOrders();
     if (!orders.length) {
       el.innerHTML = '<div class="empty">Hakuna oda bado. Oda za wateja zitaonekana hapa baada ya kutumwa kupitia menu.</div>';
       if ($('sellerOrdersList')) $('sellerOrdersList').innerHTML = el.innerHTML;
@@ -5917,7 +5926,7 @@ alter table public.app_storage replica identity full;`;
           <div class="order-card-head">
             <div>
               <strong>${escapeHtml(formatOrderDate(o.at))}</strong>
-              <span class="order-meta">${escapeHtml(o.channel === 'menu' ? 'Menu ya mtandaoni' : o.channel || '—')} · ${escapeHtml(paymentLabel(o.payment))}</span>
+              <span class="order-meta">${escapeHtml(o.channel === 'menu' ? 'Menu ya mtandaoni' : o.channel || '—')} · ${escapeHtml(paymentLabel(o.payment))} · 🏪 ${escapeHtml(o.branchName || getBranchById(getOrderBranchId(o))?.name || 'Tawi kuu')}</span>
               ${o.payment === 'snippe' ? '<span class="order-payment-badge payment-' + escapeHtml(o.paymentStatus || 'pending') + '">' + escapeHtml(paymentStatusLabel(o.paymentStatus || 'pending')) + '</span>' : ''}
               <span class="order-status-badge status-${status}">${escapeHtml(orderStatusLabel(status))}</span>
             </div>

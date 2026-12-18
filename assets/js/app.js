@@ -994,7 +994,6 @@
     const lines = ['Habari Clever Kitimoto, naomba kuagiza:', ''];
 
     if (c.phone) lines.push('Simu: ' + c.phone);
-    if (c.name) lines.push('Jina: ' + c.name);
     if (c.branchName) lines.push('Tawi la huduma: ' + c.branchName);
     lines.push('Aina: ' + (c.fulfillment === 'pickup' ? 'Pickup' : 'Delivery'));
     if (c.fulfillment === 'delivery' && c.address) lines.push('Mahali: ' + c.address);

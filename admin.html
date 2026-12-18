@@ -1,642 +1,750 @@
 <!DOCTYPE html>
 <html lang="sw">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clever Kitimoto — Admin</title>
-<meta name="theme-color" content="#ffcc00">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/admin.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clever Kitimoto — Admin</title>
+  <meta name="theme-color" content="#ffcc00">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/admin.css">
 </head>
+
 <body>
 
-<div id="login" class="login-wrap">
-  <div class="login">
-    <div class="login-badge">🔐 Secure Admin Portal</div>
-    <img class="login-logo" src="assets/logo.png" alt="Clever Kitimoto">
-    <div class="brand">Clever <span>Kitimoto</span></div>
-    <p class="login-sub">Ingia kwa jukumu lako — Admin, Meneja, au Muuzaji</p>
-    <div class="login-roles">
-      <strong>Jukumu:</strong> Admin (kila kitu) · Meneja (bei, menu, mauzo) · Muuzaji (mauzo haraka tu)
-    </div>
-
-    <form id="loginForm" class="login-form" autocomplete="on">
-      <label class="login-field" for="username">
-        <span>Jina la mtumiaji</span>
-        <div class="input-wrap">
-          <span class="input-icon">👤</span>
-          <input id="username" name="username" type="text" placeholder="Weka jina la mtumiaji" autocomplete="username" autocapitalize="none" spellcheck="false">
-        </div>
-      </label>
-      <label class="login-field" for="password">
-        <span>Nenosiri</span>
-        <div class="input-wrap">
-          <span class="input-icon">🔒</span>
-          <input id="password" name="password" type="password" placeholder="Weka nenosiri" autocomplete="current-password">
-          <button type="button" class="toggle-pass" id="togglePass" aria-label="Onyesha nenosiri">👁</button>
-        </div>
-      </label>
-      <div class="error" id="err" role="alert"></div>
-      <button type="submit" class="btn btn-save login-submit">Ingia Admin →</button>
-    </form>
-
-    <p class="login-footer">Authorized staff only · Clever Kitimoto © 2026</p>
-  </div>
-</div>
-
-<div id="app" class="wrap hidden">
-  <header class="admin-header">
-    <div class="top">
-      <div class="brand-row">
-        <button type="button" class="admin-menu-toggle hidden" id="adminMenuToggle" aria-label="Fungua menyu">☰</button>
-        <img class="brand-logo" src="assets/logo.png" alt="Clever Kitimoto">
-        <div>
-          <div class="brand">Clever <span>Kitimoto</span></div>
-          <div class="brand-sub">Admin Panel · <span class="session-badge" id="sessionBadge">🔓 Imefunguliwa</span> <span id="cloudBadge" class="cloud-badge hidden" title="Oda zinahifadhiwa mtandaoni">☁️ Live</span> <span id="smartSyncBadge" class="smart-sync-badge hidden" title="Imesasishwa otomatiki">🔄 —</span> <span id="roleBadge" class="role-badge"></span></div>
-        </div>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn btn-smart-sync hidden" id="smartRefreshBtn" title="Sasisha data sasa">🔄 Sasisha</button>
-        <a class="btn btn-back" href="index.html">← View Menu</a>
-        <button class="btn btn-reset hidden" type="button" id="resetBtn">Reset Prices</button>
-        <button class="btn btn-logout" type="button" id="logoutBtn">🚪 Toka</button>
-      </div>
-    </div>
-
-    <div class="branch-bar" id="branchBar">
-      <div class="branch-bar-left">
-        <span class="branch-bar-icon" aria-hidden="true">🏪</span>
-        <div>
-          <div class="branch-bar-label">Tawi la kazi</div>
-          <div class="branch-bar-name" id="currentBranchLabel">—</div>
-          <div class="branch-bar-sub" id="branchBarSub">Chagua tawi la kufanya kazi</div>
-        </div>
-      </div>
-      <div class="branch-bar-right" id="branchBarRight">
-        <label class="sr-only" for="branchSelect">Chuja oda na mauzo kwa tawi</label>
-        <select id="branchSelect" class="branch-select"></select>
-      </div>
-    </div>
-
-    <div id="smartAlertsBar" class="smart-alerts-bar hidden" aria-live="polite"></div>
-
-    <div class="notice notice-compact hidden" id="dashNotice">
-      <b>Kidokezo:</b> Chagua <b>Matawi Yote</b> au tawi moja juu — ripoti na dashboard zinaonyesha data kwa kuchagua.
-    </div>
-  </header>
-
-  <div id="sellerTodayStrip" class="seller-today-strip hidden" aria-live="polite"></div>
-
-  <div class="admin-layout" id="adminLayout">
-    <aside class="admin-sidebar hidden" id="adminSidebar" aria-label="Menyu kuu">
-      <div class="admin-sidebar-head">
-        <span class="admin-sidebar-label">Menyu</span>
-      </div>
-      <nav class="admin-nav" id="adminNav"></nav>
-    </aside>
-
-    <main class="admin-main" id="adminMain">
-      <div class="admin-page-head hidden" id="adminPageHead">
-        <div>
-          <h1 class="admin-page-title" id="adminPageTitle">Dashboard</h1>
-          <p class="admin-page-sub" id="adminPageSub">Muhtasari wa biashara</p>
-        </div>
+  <div id="login" class="login-wrap">
+    <div class="login">
+      <div class="login-badge">🔐 Secure Admin Portal</div>
+      <img class="login-logo" src="assets/logo.png" alt="Clever Kitimoto">
+      <div class="brand">Clever <span>Kitimoto</span></div>
+      <p class="login-sub">Ingia kwa username au barua pepe ya kazi.</p>
+      <div class="login-roles">
+        <strong>Jukumu:</strong> Admin (kila kitu) · Meneja (bei, menu, mauzo) · Muuzaji (mauzo haraka tu)
       </div>
 
-      <div class="admin-views" id="adminViews">
-  <section class="panel admin-view hidden" id="sellerOrdersPanel" data-view-title="Oda za Wateja" data-view-sub="Oda mpya kutoka kwenye menu ya mtandaoni">
-    <div class="panel-head-row">
-      <div>
-        <h2>🛎️ Oda za Wateja</h2>
-        <p class="panel-note panel-note-tight">Oda zinazoingia kutoka WhatsApp, SMS na malipo ya mtandaoni. Sasisha hali ili Admin aone maendeleo.</p>
-      </div>
-    </div>
-    <div id="sellerOrdersList" class="orders-list"></div>
-  </section>
-
-  <section class="panel admin-view hidden" id="branchPanel" data-view-title="Matawi" data-view-sub="Usimamizi wa matawi na muuzaji">
-    <div class="panel-head-row">
-      <div>
-        <h2>🏪 Matawi / Branches</h2>
-        <p class="panel-note panel-note-tight">Sajili matawi mapya na uone hali ya kila eneo kwa haraka</p>
-      </div>
-    </div>
-    <div class="branch-create-card" id="branchRegisterForm">
-      <div class="branch-create-head">
-        <div class="branch-create-icon" aria-hidden="true">➕</div>
-        <div>
-          <h3>Ongeza tawi jipya</h3>
-          <p>Kila tawi hupata stock, bidhaa na rekodi zake za mauzo.</p>
-        </div>
-        <span class="branch-count-badge" id="branchCountBadge">0 matawi</span>
-      </div>
-      <div class="add-grid branch-register-grid">
-        <div class="field"><label for="branchName">Jina la tawi <span class="required-mark">*</span></label><input id="branchName" placeholder="Mfano: Clever Kitimoto — Mbezi" autocomplete="organization" maxlength="80"></div>
-        <div class="field"><label for="branchLocation">Mahali</label><input id="branchLocation" placeholder="Mfano: Dar es Salaam, Mbezi" autocomplete="address-level2" maxlength="100"></div>
-        <div class="field"><label for="branchPhone">Simu ya tawi</label><input id="branchPhone" type="tel" inputmode="tel" placeholder="Mfano: 0683 497 330" autocomplete="tel" maxlength="25"></div>
-        <div class="field"><label for="branchLat">Latitude (ramani)</label><input id="branchLat" type="number" step="any" min="-90" max="90" placeholder="Itajazwa kwa GPS"></div>
-        <div class="field"><label for="branchLng">Longitude (ramani)</label><input id="branchLng" type="number" step="any" min="-180" max="180" placeholder="Itajazwa kwa GPS"></div>
-      </div>
-      <button class="btn btn-back btn-sm" type="button" id="branchUseCurrentLocation">📍 Weka eneo la tawi hili</button>
-      <p class="panel-note panel-note-tight">Jaza GPS ukiwa kwenye tawi ili wateja wapate tawi lililo karibu kwa usahihi.</p>
-      <div class="branch-draft hidden" id="branchDraft" aria-live="polite"></div>
-      <div class="branch-create-actions">
-        <p class="branch-create-note">☁️ Matawi mapya huhifadhiwa Supabase kwanza, kisha kufunguliwa moja kwa moja. Unganisha database kwenye Zana kabla ya kusajili.</p>
-        <button class="btn btn-save" type="button" id="registerBranchBtn">🏪 Sajili na Fungua Tawi</button>
-      </div>
-    </div>
-    <div class="branch-workspace-summary" id="branchSetupSummary" aria-live="polite"></div>
-    <div class="staff-branch-section" id="staffBranchSection">
-      <h3 class="staff-branch-title">👤 Weka Muuzaji kwa Tawi</h3>
-      <p class="panel-note panel-note-tight">Kila muuzaji anaingia kwenye tawi alilopewa tu</p>
-      <div class="add-grid staff-assign-grid">
-        <div class="field"><label>Muuzaji</label><select id="staffAssignUser"></select></div>
-        <div class="field"><label>Tawi</label><select id="staffAssignBranch"></select></div>
-      </div>
-      <div class="actions" style="margin-top:10px">
-        <button class="btn btn-save btn-sm" type="button" id="saveStaffBranchBtn">💾 Hifadhi Tawi la Muuzaji</button>
-      </div>
-      <div id="staffBranchList" class="staff-branch-list-wrap"></div>
-    </div>
-    <div id="branchesList" class="branches-list"></div>
-  </section>
-
-  <section class="panel admin-view hidden" id="staffPanel" data-view-title="Wafanyakazi" data-view-sub="Akaunti, nenosiri, na matawi">
-    <div class="staff-sales-panel">
-      <div class="staff-sales-header">
-        <div>
-          <span class="staff-sales-eyebrow">RIPOTI YA TIMU</span>
-          <h3>📈 Mauzo ya Wafanyakazi</h3>
-          <p class="panel-note panel-note-tight">Mauzo ya siku, risiti, na mgao wa malipo kwa kila mfanyakazi.</p>
-        </div>
-        <label class="staff-sales-date"><span>Chagua siku</span><input id="staffSalesDate" type="date" aria-label="Chagua siku ya ripoti ya mauzo ya wafanyakazi"></label>
-      </div>
-      <div id="staffSalesSummary" class="staff-sales-summary"></div>
-      <div id="staffSalesPaymentMix" class="staff-payment-mix"></div>
-      <div id="staffSalesPerformance" class="staff-sales-performance" aria-live="polite"></div>
-    </div>
-    <div class="panel-head-row">
-      <div>
-        <h2>👥 Wafanyakazi / Staff</h2>
-        <p class="panel-note panel-note-tight">Ongeza meneja au muuzaji, badilisha nenosiri — Admin pekee</p>
-      </div>
-    </div>
-    <div class="staff-mgmt-grid">
-      <div class="staff-form-card">
-        <h3 class="staff-form-title">➕ Ongeza Akaunti</h3>
-        <div class="add-grid staff-add-grid">
-          <div class="field"><label>Jina la mtumiaji</label><input id="staffAddUser" autocomplete="off" placeholder="mfano: john"></div>
-          <div class="field"><label>Jukumu</label>
-            <select id="staffAddRole">
-              <option value="seller">Muuzaji</option>
-              <option value="manager">Meneja</option>
-            </select>
+      <form id="loginForm" class="login-form" autocomplete="on">
+        <label class="login-field" for="username">
+          <span>Username au barua pepe</span>
+          <div class="input-wrap">
+            <span class="input-icon">👤</span>
+            <input id="username" name="username" type="text" placeholder="admin au jina@kampuni.co.tz" autocomplete="username"
+              autocapitalize="none" spellcheck="false">
           </div>
-          <div class="field"><label>Nenosiri</label><input id="staffAddPass" type="password" autocomplete="new-password" placeholder="Angalau herufi 6"></div>
-          <div class="field"><label>Rudia nenosiri</label><input id="staffAddPass2" type="password" autocomplete="new-password" placeholder="Rudia nenosiri"></div>
-          <div class="field hidden" id="staffAddBranchField"><label>Tawi (muuzaji)</label><select id="staffAddBranch"></select></div>
-        </div>
-        <div class="actions" style="margin-top:12px">
-          <button class="btn btn-save btn-sm" type="button" id="addStaffBtn">➕ Ongeza Akaunti</button>
-        </div>
-      </div>
-      <div class="staff-form-card">
-        <h3 class="staff-form-title">🔑 Badilisha Nenosiri</h3>
-        <div class="add-grid staff-change-grid">
-          <div class="field"><label>Mtumiaji</label><select id="staffChangeUser"></select></div>
-          <div class="field"><label>Nenosiri jipya</label><input id="staffNewPass" type="password" autocomplete="new-password" placeholder="Angalau herufi 6"></div>
-          <div class="field"><label>Rudia nenosiri</label><input id="staffNewPass2" type="password" autocomplete="new-password" placeholder="Rudia nenosiri"></div>
-        </div>
-        <div class="actions" style="margin-top:12px">
-          <button class="btn btn-save btn-sm" type="button" id="changeStaffPassBtn">💾 Hifadhi Nenosiri</button>
-        </div>
-      </div>
-    </div>
-    <div class="staff-list-section">
-      <h3 class="staff-form-title">Orodha ya Wafanyakazi</h3>
-      <div id="staffList" class="staff-list"></div>
-    </div>
-  </section>
-
-  <section class="panel dashboard-panel admin-view" id="dashboardPanel" data-view-title="Dashboard" data-view-sub="Muhtasari wa biashara — mauzo, stock, wateja">
-    <div class="panel-head-row dash-panel-head">
-      <div>
-        <h2>📊 Smart Dashboard</h2>
-        <p class="panel-note panel-note-tight">Muhtasari wa biashara — mauzo, stock, na wateja kwa muda halisi</p>
-      </div>
-      <div class="report-actions dash-export-actions">
-        <button class="btn btn-back btn-sm" type="button" id="exportOrdersBtn">⬇ Oda</button>
-        <button class="btn btn-back btn-sm" type="button" id="exportUsersBtn">⬇ Wateja</button>
-        <button class="btn btn-back btn-sm" type="button" id="exportVisitsBtn">⬇ Wageni</button>
-        <button class="btn btn-back btn-sm" type="button" id="exportSalesBtn">⬇ Mauzo</button>
-        <button class="btn btn-back btn-sm" type="button" id="printEodBtn">📅 Funga Siku</button>
-        <button class="btn btn-save btn-sm" type="button" id="printReportBtn">🖨 Ripoti</button>
-      </div>
-    </div>
-    <div id="dashboardRoot" class="dashboard-root"></div>
-  </section>
-
-  <section class="panel sales-panel admin-view hidden" id="salesPanel" data-view-title="Smart POS" data-view-sub="Mauzo, risiti, na stock — mfumo mmoja wa haraka">
-    <div class="panel-head-row seller-panel-head">
-      <div>
-        <h2 id="salesPanelTitle">⚡ Smart POS</h2>
-        <p class="panel-note panel-note-tight" id="salesPanelNote">Chagua bidhaa, ongeza kwenye risiti, rekodi malipo — stock hupungua otomatiki</p>
-      </div>
-    </div>
-    <div class="pos-smart-tabs" id="posSmartTabs" role="tablist">
-      <button type="button" class="pos-tab active" data-pos-tab="sell" role="tab" aria-selected="true">🛒 Uza</button>
-      <button type="button" class="pos-tab" data-pos-tab="receipts" role="tab" aria-selected="false">🧾 Risiti Leo</button>
-    </div>
-    <div class="pos-pane pos-pane-sell" id="posPaneSell">
-    <div class="pos-smart-toolbar">
-      <input type="search" id="posSearch" class="pos-search" placeholder="🔍 Tafuta bidhaa..." autocomplete="off" enterkeyhint="search">
-      <div class="pos-cat-chips" id="posCatChips"></div>
-    </div>
-    <div class="pos-smart-suggestions hidden" id="posSmartSuggestions"></div>
-    <div class="pos-product-grid" id="posProductGrid"></div>
-    <div class="sales-record-grid" id="salesRecordGrid">
-      <div class="field field-product">
-        <label>Bidhaa</label>
-        <select id="saleItemSelect"><option value="">Chagua bidhaa...</option></select>
-      </div>
-      <div class="field">
-        <label>Kiasi</label>
-        <input id="saleQty" type="number" min="0.01" step="0.01" placeholder="0.5 au 1" inputmode="decimal">
-      </div>
-      <div class="field field-price">
-        <label>Bei (TSH)</label>
-        <input id="saleTotal" type="number" min="0" placeholder="Inajazwa otomatiki">
-        <small class="field-hint" id="salePriceHint">Chagua bidhaa kwanza</small>
-      </div>
-      <div class="field field-pay-select">
-        <label>Malipo</label>
-        <select id="salePayment">
-          <option value="cash">Cash</option>
-          <option value="mpesa">M-Pesa</option>
-          <option value="lipa">Lipa namba</option>
-        </select>
-      </div>
-      <div class="field seller-optional">
-        <label>Simu (hiari)</label>
-        <input id="salePhone" type="tel" placeholder="07XX XXX XXX" inputmode="tel">
-      </div>
-      <div class="field seller-optional">
-        <label>Maelezo (hiari)</label>
-        <input id="saleNotes" type="text" placeholder="Jina, delivery...">
-      </div>
-    </div>
-    <div class="seller-pay-quick hidden" id="sellerPayQuick" role="group" aria-label="Malipo">
-      <button type="button" class="seller-pay-btn active" data-pay="cash">💵 Cash</button>
-      <button type="button" class="seller-pay-btn" data-pay="mpesa">📱 M-Pesa</button>
-      <button type="button" class="seller-pay-btn" data-pay="lipa">💳 Lipa</button>
-    </div>
-    <div id="sellerTotalDisplay" class="seller-total-display hidden">
-      <span>Jumla ya Mauzo</span>
-      <strong id="sellerTotalBig">TSH 0</strong>
-    </div>
-    <div id="saleStockPreview" class="sale-stock-preview hidden" aria-live="polite"></div>
-    <div class="sales-qty-presets" id="saleQtyPresets"></div>
-    <button type="button" class="seller-more-toggle hidden" id="sellerMoreToggle">+ Simu / Maelezo (hiari)</button>
-    <div class="sale-cart-wrap hidden" id="saleCartWrap">
-      <div class="sale-cart-head">
-        <h3>🧾 Risiti ya Mauzo</h3>
-        <button type="button" class="btn btn-reset btn-sm" id="clearSaleCartBtn">Futa</button>
-      </div>
-      <p class="pos-draft-note">Rasimu inahifadhiwa kwenye kifaa hiki unapoongeza bidhaa.</p>
-      <div id="saleCartList" class="sale-cart-list"></div>
-      <div class="sale-cart-footer">
-        <div class="sale-cart-total"><span>Jumla Risiti</span><strong id="saleCartTotal">TSH 0</strong></div>
-        <button class="btn btn-save" type="button" id="recordSaleCartBtn">✓ Rekodi Risiti</button>
-      </div>
-    </div>
-    <div class="pos-cash-change hidden" id="posCashChange">
-      <div class="field">
-        <label>Mteja analipa (TSH)</label>
-        <input id="posCashPaid" type="number" min="0" step="100" placeholder="Weka kiasi alichotoa" inputmode="numeric">
-      </div>
-      <div class="pos-change-due">
-        <span>Rudisha mteja</span>
-        <strong id="posChangeDue">—</strong>
-      </div>
-    </div>
-    <div class="actions seller-record-actions">
-      <button class="btn btn-back seller-add-cart-btn" type="button" id="addToSaleCartBtn">+ Ongeza kwenye Risiti</button>
-      <button class="btn btn-save seller-record-btn" type="button" id="recordSaleBtn">✓ Rekodi Mauzo</button>
-    </div>
-    </div><!-- /.pos-pane-sell -->
-    <div class="pos-pane pos-pane-receipts hidden" id="posPaneReceipts">
-      <div class="pos-receipts-head">
-        <p class="panel-note panel-note-tight">Risiti zote za leo — bonyeza kuchapisha tena</p>
-        <button type="button" class="btn btn-back btn-sm" id="posRefreshReceiptsBtn">↻ Sasisha</button>
-      </div>
-      <div id="posReceiptsList" class="pos-receipts-list"></div>
-    </div>
-  </section>
-
-  <section class="panel admin-view hidden" id="salesItemsSection" data-view-title="Bidhaa za Mauzo" data-view-sub="Orodha ya bidhaa na bei za POS">
-    <div class="panel-head-row">
-      <div>
-        <h2>📦 Bidhaa za Mauzo</h2>
-        <p class="panel-note panel-note-tight">Simamia nyama, vinywaji, matunda na bidhaa nyingine kwa bei na stock za kila tawi</p>
-      </div>
-    </div>
-    <div class="add-grid">
-      <div class="field"><label>Jina la bidhaa</label><input id="salesItemName" placeholder="Mfano: Choma"></div>
-      <div class="field"><label>Aina</label>
-        <select id="salesItemCategory">
-          <option>Vinywaji</option><option>Matunda</option><option>Mboga</option><option>Choma</option><option>Choma ya Foil</option><option>Rosti</option><option>Kavu</option>
-          <option>Nyama</option><option>Kisinia</option><option>Mix</option><option>Zege</option><option>Chakula</option><option>Sides</option><option>Nyingine</option>
-        </select>
-        <input id="salesItemCategoryCustom" class="hidden" placeholder="Andika aina nyingine" maxlength="40" aria-label="Aina nyingine ya bidhaa">
-      </div>
-      <div class="field"><label>Kipimo cha kuuza na stock</label>
-        <select id="salesItemUnit">
-          <option value="KG">KG (kilo)</option>
-          <option value="Lita">Lita</option>
-          <option value="Chupa">Chupa</option>
-          <option value="Kopo">Kopo</option>
-          <option value="Glasi">Glasi</option>
-          <option value="Kipande">Kipande</option>
-          <option value="Tunda">Tunda</option>
-          <option value="Fungu">Fungu</option>
-          <option value="Sahani">Sahani</option>
-          <option value="Kifurushi">Kifurushi</option>
-          <option value="Pakiti">Pakiti</option>
-        </select>
-      </div>
-      <div class="field"><label>Bei ya kuuza (TSH)</label><input id="salesItemPrice" type="number" min="0" placeholder="18000"></div>
-      <div class="field"><label>Bei ya kununua / gharama (TSH)</label><input id="salesItemCost" type="number" min="0" placeholder="12000" title="Gharama kwa kipimo — inatumika kuhesabu faida"></div>
-      <div class="field"><label>Stock ya kuanza</label><input id="salesItemStock" type="number" min="0" step="0.01" placeholder="Mfano: 20"></div>
-      <div class="field"><label>Onyo chini (low stock)</label><input id="salesItemLowStock" type="number" min="0" step="0.01" placeholder="Mfano: 3"></div>
-    </div>
-    <div class="actions" style="margin-top:14px">
-      <button class="btn btn-save" type="button" id="addSalesItemBtn">➕ Ongeza Bidhaa</button>
-      <button class="btn btn-back" type="button" id="syncMenuToPosBtn">🔄 Linganisha bei kutoka Menu</button>
-    </div>
-    <div id="salesItemsList" class="sales-items-list"></div>
-  </section>
-
-  <section class="panel admin-view hidden" id="stockPanel" data-view-title="Stock" data-view-sub="Fuatilia na simamia stock ya bidhaa kwa tawi">
-    <div class="panel-head-row">
-      <div>
-        <h2>📦 Stoo / Stock</h2>
-        <p class="panel-note panel-note-tight" id="stockPanelNote">Ongeza stock ya bidhaa yoyote, fuatilia kiasi kilichobaki — mauzo hupunguza otomatiki</p>
-      </div>
-      <button class="btn btn-save" type="button" id="addBranchStockBtn">➕ Ongeza Stock kwa Tawi</button>
-    </div>
-    <div class="report-summary" id="stockSummary"></div>
-    <div id="stockAlerts" class="stock-alerts"></div>
-    <div class="stock-toolbar">
-      <input id="stockSearch" type="search" placeholder="Tafuta bidhaa au aina..." aria-label="Tafuta bidhaa kwenye stock">
-      <select id="stockStatusFilter" aria-label="Chuja stock kwa hali">
-        <option value="all">Bidhaa zote</option><option value="low">Stock chini</option><option value="out">Imeisha</option><option value="ok">Stock salama</option>
-      </select>
-    </div>
-    <div id="stockList" class="stock-list"></div>
-    <div class="stock-log-section hidden" id="stockLogSection">
-      <div class="panel-head-row stock-log-head">
-        <h3>📋 Historia ya Stock</h3>
-        <p class="panel-note panel-note-tight">Mauzo, ongezeko, na uharibifu — mabadiliko yote ya stoo</p>
-      </div>
-      <div id="stockLogList" class="stock-log-list"></div>
-    </div>
-  </section>
-
-  <section class="panel reports-panel admin-view hidden" id="reportsPanel" data-view-title="Ripoti" data-view-sub="Wateja, oda, mauzo, na wageni">
-    <div class="panel-head-row">
-      <h2>📋 Ripoti</h2>
-      <div class="report-tabs" id="reportTabs">
-        <button type="button" class="report-tab active" data-tab="users">Wateja</button>
-        <button type="button" class="report-tab" data-tab="orders">Oda Zote</button>
-        <button type="button" class="report-tab" data-tab="profit">Faida & Hasara</button>
-        <button type="button" class="report-tab" data-tab="sales">Mauzo</button>
-        <button type="button" class="report-tab" data-tab="visits">Wageni</button>
-      </div>
-    </div>
-
-    <div class="report-pane active" id="usersPane">
-      <div class="report-summary" id="usersSummary"></div>
-      <div class="user-toolbar">
-        <div class="user-search-wrap">
-          <span class="user-search-icon">🔍</span>
-          <input type="search" id="userSearch" class="user-search" placeholder="Tafuta simu, mgeni, mahali...">
-        </div>
-        <div class="user-filters" id="userFilters">
-          <button type="button" class="user-filter active" data-filter="all">Wote</button>
-          <button type="button" class="user-filter" data-filter="customer">Waliagiza</button>
-          <button type="button" class="user-filter" data-filter="visitor">Wageni tu</button>
-        </div>
-      </div>
-      <div id="usersList" class="users-list"></div>
-    </div>
-
-    <div class="report-pane" id="ordersPane">
-      <div class="report-summary" id="ordersSummary"></div>
-      <div class="panel-head-row report-toolbar">
-        <p class="panel-note panel-note-tight">Oda zilizotumwa kupitia WhatsApp/SMS</p>
-        <button class="btn btn-reset btn-sm" type="button" id="clearOrdersBtn">Futa oda</button>
-      </div>
-      <div id="ordersList" class="orders-list"></div>
-    </div>
-
-    <div class="report-pane" id="profitPane">
-      <div class="profit-toolbar">
-        <div class="profit-period-tabs" id="profitPeriodTabs" role="tablist">
-          <button type="button" class="profit-period-tab active" data-profit-period="today">Leo</button>
-          <button type="button" class="profit-period-tab" data-profit-period="week">Wiki 7</button>
-          <button type="button" class="profit-period-tab" data-profit-period="month">Mwezi</button>
-          <button type="button" class="profit-period-tab" data-profit-period="all">Zote</button>
-        </div>
-        <button class="btn btn-back btn-sm" type="button" id="exportProfitBtn">⬇ Pakua CSV</button>
-      </div>
-      <div id="profitReportRoot" class="profit-report-root"></div>
-    </div>
-
-    <div class="report-pane" id="salesPane">
-      <div class="report-summary" id="salesSummary"></div>
-      <div class="panel-head-row report-toolbar">
-        <p class="panel-note panel-note-tight">Mauzo yaliyorekodi na wafanyakazi — Admin/Meneja wanaweza kuhariri au kufuta</p>
-        <button class="btn btn-reset btn-sm hidden" type="button" id="clearSalesBtn">Futa mauzo</button>
-      </div>
-      <div id="salesBreakdown" class="sales-breakdown"></div>
-      <div id="salesList" class="sales-list"></div>
-    </div>
-
-    <div class="report-pane" id="visitsPane">
-      <div class="report-summary" id="visitsSummary"></div>
-      <div class="panel-head-row report-toolbar">
-        <p class="panel-note panel-note-tight">Orodha ya wageni waliofungua menu</p>
-        <button class="btn btn-reset btn-sm" type="button" id="clearVisitsBtn">Futa wageni</button>
-      </div>
-      <div class="report-table-wrap">
-        <table class="report-table" id="visitsTable">
-          <thead>
-            <tr>
-              <th>Muda</th>
-              <th>Mgeni</th>
-              <th>Kifaa</th>
-              <th>Ukurasa</th>
-              <th>Chanzo</th>
-            </tr>
-          </thead>
-          <tbody id="visitsList"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <div class="admin-view-group hidden" id="menuView" data-view-title="Menu & Bei" data-view-sub="Bei za menu na bidhaa mpya">
-  <div class="panel hidden" id="priceSection">
-    <h2>💰 Bei za Menu</h2>
-    <p class="panel-note">Badilisha bei kisha bonyeza Save Changes chini.</p>
-  </div>
-
-  <div id="priceForms"></div>
-
-  <div class="panel hidden" id="menuSection">
-    <h2>➕ Ongeza Menu Smart</h2>
-    <p class="panel-note">Ongeza menu kwenye ukurasa wa wateja, POS, bei ya gharama na stock kwa hatua moja.</p>
-    <div class="add-grid">
-      <div class="field"><label>Jina la menu</label><input id="newName" placeholder="Mfano: Kisinia Special"></div>
-      <div class="field"><label>Aina</label>
-        <select id="newCategory">
-          <option>Kitimoto</option><option>Choma</option><option>Choma ya Foil</option>
-          <option>Rosti</option><option>Kavu</option><option>Kisinia Packages</option>
-          <option>Mixed Packages</option><option>Zege</option><option>Sides</option><option>Other</option>
-        </select>
-      </div>
-      <div class="field"><label>Bei ya kuuza (TSH)</label><input id="newPrice" type="number" min="0" placeholder="25000"></div>
-      <div class="field"><label>Serving / Size</label><input id="newSize" placeholder="½ KG"></div>
-      <div class="field"><label>Kipimo cha POS</label><select id="newUnit"><option value="KG">KG (kilo)</option><option value="Kipande">Kipande</option><option value="Sahani">Sahani</option><option value="Kifurushi">Kifurushi</option></select></div>
-      <div class="field"><label>Gharama kwa kipimo (TSH)</label><input id="newCost" type="number" min="0" placeholder="Mfano: 16000"></div>
-      <div class="field"><label>Stock ya kuanza</label><input id="newStock" type="number" min="0" step="0.01" placeholder="Mfano: 10"></div>
-      <div class="field"><label>Onyo stock chini</label><input id="newLowStock" type="number" min="0" step="0.01" placeholder="Mfano: 2"></div>
-      <div class="field full"><label>Description</label><textarea id="newDesc" placeholder="Maelezo mafupi ya menu..." rows="3"></textarea></div>
-      <div class="field full"><label>Image URL (optional)</label><input id="newImage" placeholder="https://..."></div>
-    </div>
-    <label class="smart-menu-pos-toggle"><input id="newAddToPos" type="checkbox" checked> <span>Ongeza pia kwenye POS na uanze kufuatilia stock moja kwa moja</span></label>
-    <div class="actions" style="margin-top:16px">
-      <button class="btn btn-save" type="button" id="addMenuBtn">✨ Ongeza Menu Smart</button>
-    </div>
-  </div>
-
-  <div class="panel hidden" id="customMenuSection">
-    <h2>📋 My Added Menus</h2>
-    <div id="customMenus"></div>
-  </div>
-
-  <div class="panel hidden" id="saveSection">
-    <div class="actions">
-      <button class="btn btn-save" type="button" id="saveBtn">💾 Save Changes</button>
-      <a class="btn btn-back" href="index.html">👀 Preview Menu</a>
-    </div>
-  </div>
-  </div>
-
-  <section class="panel admin-view hidden" id="toolsPanel" data-view-title="Zana za Mfumo" data-view-sub="Backup na usalama wa data">
-    <div class="panel-head-row">
-      <div>
-        <h2>🔧 Zana za Mfumo / Tools</h2>
-        <p class="panel-note panel-note-tight">Chelezo data, rudisha nakala, na usalama wa biashara</p>
-      </div>
-    </div>
-    <div class="tools-grid">
-      <article class="tools-card tools-card-wide" id="cloudSetupCard">
-        <h3>☁️ Unganisha Supabase — Oda za Mtandaoni</h3>
-        <p class="panel-note panel-note-tight">Database rahisi — URL + Anon Key tu. Baada ya kuunganisha, <b>data yote</b> (menu, stock, mauzo, oda, wafanyakazi) inahifadhiwa online.</p>
-        <div class="cloud-setup-grid">
-          <label class="field cloud-enable-field">
-            <input type="checkbox" id="cloudEnabled"> Wezesha oda za mtandaoni
-          </label>
-          <div class="field full"><label>Supabase Project URL</label><input id="cloudSupabaseUrl" autocomplete="off" placeholder="https://xxxxx.supabase.co"></div>
-          <div class="field full"><label>Supabase Anon Key (public)</label><input id="cloudSupabaseKey" autocomplete="off" placeholder="eyJhbGciOiJIUzI1NiIs..."></div>
-        </div>
-        <div class="actions cloud-setup-actions">
-          <button class="btn btn-save btn-sm" type="button" id="saveCloudConfigBtn">💾 Hifadhi & Unganisha</button>
-          <button class="btn btn-back btn-sm" type="button" id="testCloudConfigBtn">🔌 Jaribu Muunganisho</button>
-          <button class="btn btn-back btn-sm" type="button" id="downloadCloudConfigBtn">⬇ Pakua cloud-config.js</button>
-          <a class="btn btn-back btn-sm" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Supabase Dashboard ↗</a>
-        </div>
-        <p id="cloudStatusText" class="cloud-setup-status">Haijaunganishwa bado.</p>
-        <div class="cloud-status-pill cloud-status-off" id="cloudStatusPill">Offline</div>
-        <div class="cloud-table-status hidden" id="cloudTableStatus">
-          <span class="cloud-table-label">Jedwali la Supabase:</span>
-          <div class="cloud-table-chips" id="cloudTableChips"></div>
-        </div>
-        <div class="cloud-migration-box hidden" id="cloudMigrationBox">
-          <p class="cloud-migration-title">⚠️ Jedwali <b>app_storage</b> halipo — menu, stock, na matawi hazitasave online bila hili.</p>
-          <p class="panel-note panel-note-tight">1. Fungua <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">Supabase SQL Editor</a> → 2. Nakili SQL hapa chini → 3. Run → 4. Bonyeza Jaribu Muunganisho tena</p>
-          <textarea id="cloudMigrationSql" class="cloud-migration-sql" readonly rows="12" spellcheck="false"></textarea>
-          <div class="actions" style="margin-top:10px">
-            <button class="btn btn-save btn-sm" type="button" id="copyCloudMigrationBtn">📋 Nakili SQL</button>
-            <a class="btn btn-back btn-sm" id="cloudSqlEditorLink" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Fungua SQL Editor ↗</a>
-          </div>
-        </div>
-      </article>
-      <article class="tools-card">
-        <h3>🧹 Futa Data ya Simu (Local)</h3>
-        <p>Futa data yote kwenye browser hii — kisha vuta tena kutoka Supabase ikiwa imeunganishwa.</p>
-        <p class="panel-note panel-note-tight"><b>Cloud config</b> inabaki. Pakua backup kwanza ikiwa unahitaji nakala.</p>
-        <button class="btn btn-reset btn-sm" type="button" id="clearLocalDataBtn">🗑 Futa Local & Vuta Cloud</button>
-      </article>
-      <article class="tools-card">
-        <h3>💾 Chelezo Data (Backup)</h3>
-        <p>Pakua nakala kamili ya mauzo, stock, oda, matawi, na wafanyakazi.</p>
-        <button class="btn btn-save btn-sm" type="button" id="exportBackupBtn">⬇ Pakua Backup JSON</button>
-      </article>
-      <article class="tools-card">
-        <h3>📂 Rudisha Data (Restore)</h3>
-        <p>Rejesha data kutoka faili ya backup. <b>Itaandika juu ya data ya sasa.</b></p>
-        <label class="tools-file-label">
-          <input type="file" id="importBackupInput" accept=".json,application/json" hidden>
-          <span class="btn btn-back btn-sm">📂 Chagua Faili ya Backup</span>
         </label>
-      </article>
-    </div>
-  </section>
+        <label class="login-field" for="password">
+          <span>Nenosiri</span>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input id="password" name="password" type="password" placeholder="Weka nenosiri"
+              autocomplete="current-password">
+            <button type="button" class="toggle-pass" id="togglePass" aria-label="Onyesha nenosiri">👁</button>
+          </div>
+        </label>
+        <button type="button" class="login-recovery" id="forgotPassword">Umesahau nenosiri?</button>
+        <div class="error" id="err" role="alert"></div>
+        <button type="submit" class="btn btn-save login-submit">Ingia Admin →</button>
+      </form>
 
-      </div><!-- /.admin-views -->
-    </main>
-  </div><!-- /.admin-layout -->
-
-  <nav class="admin-mobile-nav hidden" id="adminMobileNav" aria-label="Menyu ya simu"></nav>
-
-  <nav class="seller-quick-bar hidden" id="sellerQuickBar" aria-label="Mauzo haraka">
-    <button type="button" class="seller-tab" data-seller-tab="sellerOrdersPanel">
-      <span>🛎️</span><small>Oda</small>
-    </button>
-    <button type="button" class="seller-tab active" data-seller-tab="salesPanel" data-pos-tab="sell">
-      <span>🛒</span><small>Uza</small>
-    </button>
-    <button type="button" class="seller-tab" data-seller-tab="salesPanel" data-pos-tab="receipts">
-      <span>🧾</span><small>Risiti</small>
-    </button>
-    <button type="button" class="seller-tab" data-seller-tab="stockPanel">
-      <span>📦</span><small>Stock</small>
-    </button>
-    <div class="seller-tab-total" id="sellerQuickTotal">Leo: TSH 0</div>
-  </nav>
-</div>
-
-<div class="admin-dialog" id="adminDialog" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="adminDialogTitle">
-  <div class="admin-dialog-backdrop" id="adminDialogBackdrop"></div>
-  <div class="admin-dialog-sheet">
-    <div id="adminDialogBody"></div>
-    <div class="admin-dialog-actions">
-      <button type="button" class="btn btn-reset btn-sm hidden" id="adminDialogCancel">Ghairi</button>
-      <button type="button" class="btn btn-save" id="adminDialogOk">Sawa ✓</button>
+      <p class="login-footer">Authorized staff only · Clever Kitimoto © 2026</p>
     </div>
   </div>
-</div>
-<div class="admin-toast" id="adminToast" aria-live="polite"></div>
 
-<script src="assets/js/cloud-config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="assets/js/orders-cloud.js"></script>
-<script src="assets/js/cloud-sync.js"></script>
-<script src="assets/js/smart-sync.js"></script>
-<script src="assets/js/admin.js"></script>
+  <div id="app" class="wrap hidden">
+    <header class="admin-header">
+      <div class="top">
+        <div class="brand-row">
+          <button type="button" class="admin-menu-toggle hidden" id="adminMenuToggle"
+            aria-label="Fungua menyu">☰</button>
+          <img class="brand-logo" src="assets/logo.png" alt="Clever Kitimoto">
+          <div>
+            <div class="brand">Clever <span>Kitimoto</span></div>
+            <div class="brand-sub">Admin Panel · <span class="session-badge" id="sessionBadge">🔓 Imefunguliwa</span>
+              <span id="cloudBadge" class="cloud-badge hidden" title="Oda zinahifadhiwa mtandaoni">☁️ Live</span> <span
+                id="smartSyncBadge" class="smart-sync-badge hidden" title="Imesasishwa otomatiki">🔄 —</span> <span
+                id="roleBadge" class="role-badge"></span></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-smart-sync hidden" id="smartRefreshBtn" title="Sasisha data sasa">🔄
+            Sasisha</button>
+          <a class="btn btn-back" href="index.html">← View Menu</a>
+          <button class="btn btn-reset hidden" type="button" id="resetBtn">Reset Prices</button>
+          <button class="btn btn-logout" type="button" id="logoutBtn">🚪 Toka</button>
+        </div>
+      </div>
+
+      <div class="branch-bar" id="branchBar">
+        <div class="branch-bar-left">
+          <span class="branch-bar-icon" aria-hidden="true">🏪</span>
+          <div>
+            <div class="branch-bar-label">Tawi la kazi</div>
+            <div class="branch-bar-name" id="currentBranchLabel">—</div>
+            <div class="branch-bar-sub" id="branchBarSub">Chagua tawi la kufanya kazi</div>
+          </div>
+        </div>
+        <div class="branch-bar-right" id="branchBarRight">
+          <label class="sr-only" for="branchSelect">Chuja oda na mauzo kwa tawi</label>
+          <select id="branchSelect" class="branch-select"></select>
+        </div>
+      </div>
+
+      <div id="smartAlertsBar" class="smart-alerts-bar hidden" aria-live="polite"></div>
+
+      <div class="notice notice-compact hidden" id="dashNotice">
+        <b>Kidokezo:</b> Chagua <b>Matawi Yote</b> au tawi moja juu — ripoti na dashboard zinaonyesha data kwa kuchagua.
+      </div>
+    </header>
+
+    <div id="sellerTodayStrip" class="seller-today-strip hidden" aria-live="polite"></div>
+
+    <div class="admin-layout" id="adminLayout">
+      <aside class="admin-sidebar hidden" id="adminSidebar" aria-label="Menyu kuu">
+        <div class="admin-sidebar-head">
+          <span class="admin-sidebar-label">Menyu</span>
+        </div>
+        <nav class="admin-nav" id="adminNav"></nav>
+      </aside>
+
+      <main class="admin-main" id="adminMain">
+        <div class="admin-page-head hidden" id="adminPageHead">
+          <div>
+            <h1 class="admin-page-title" id="adminPageTitle">Dashboard</h1>
+            <p class="admin-page-sub" id="adminPageSub">Muhtasari wa biashara</p>
+          </div>
+        </div>
+
+        <div class="admin-views" id="adminViews">
+          <section class="panel admin-view hidden" id="sellerOrdersPanel" data-view-title="Oda za Wateja"
+            data-view-sub="Oda mpya kutoka kwenye menu ya mtandaoni">
+            <div class="panel-head-row">
+              <div>
+                <h2>🛎️ Oda za Wateja</h2>
+                <p class="panel-note panel-note-tight" id="sellerOrdersBranchNote">Oda mpya za tawi lako. Sasisha hali ili Admin aone maendeleo.</p>
+              </div>
+            </div>
+            <div id="sellerOrdersList" class="orders-list"></div>
+          </section>
+
+          <section class="panel admin-view hidden" id="branchPanel" data-view-title="Matawi"
+            data-view-sub="Usimamizi wa matawi na muuzaji">
+            <div class="panel-head-row">
+              <div>
+                <h2>🏪 Matawi / Branches</h2>
+                <p class="panel-note panel-note-tight">Sajili matawi mapya na uone hali ya kila eneo kwa haraka</p>
+              </div>
+            </div>
+            <div class="branch-create-card" id="branchRegisterForm">
+              <div class="branch-create-head">
+                <div class="branch-create-icon" aria-hidden="true">➕</div>
+                <div>
+                  <h3>Ongeza tawi jipya</h3>
+                  <p>Kila tawi hupata stock, bidhaa na rekodi zake za mauzo.</p>
+                </div>
+                <span class="branch-count-badge" id="branchCountBadge">0 matawi</span>
+              </div>
+              <div class="add-grid branch-register-grid">
+                <div class="field"><label for="branchName">Jina la tawi <span
+                      class="required-mark">*</span></label><input id="branchName"
+                    placeholder="Mfano: Clever Kitimoto — Mbezi" autocomplete="organization" maxlength="80"></div>
+                <div class="field"><label for="branchLocation">Mahali</label><input id="branchLocation"
+                    placeholder="Mfano: Dar es Salaam, Mbezi" autocomplete="address-level2" maxlength="100"></div>
+                <div class="field"><label for="branchPhone">Simu ya tawi</label><input id="branchPhone" type="tel"
+                    inputmode="tel" placeholder="Mfano: 0683 497 330" autocomplete="tel" maxlength="25"></div>
+                <div class="field"><label for="branchLat">Latitude (ramani)</label><input id="branchLat" type="number" step="any" min="-90" max="90" placeholder="Itajazwa kwa GPS"></div>
+                <div class="field"><label for="branchLng">Longitude (ramani)</label><input id="branchLng" type="number" step="any" min="-180" max="180" placeholder="Itajazwa kwa GPS"></div>
+              </div>
+              <button class="btn btn-back btn-sm" type="button" id="branchUseCurrentLocation">📍 Weka eneo la tawi hili</button>
+              <p class="panel-note panel-note-tight">Jaza GPS ukiwa kwenye tawi ili wateja wapate tawi lililo karibu kwa usahihi.</p>
+              <div class="branch-draft hidden" id="branchDraft" aria-live="polite"></div>
+              <div class="branch-create-actions">
+                <p class="branch-create-note">☁️ Matawi mapya huhifadhiwa Supabase kwanza, kisha kufunguliwa moja kwa
+                  moja. Unganisha database kwenye Zana kabla ya kusajili.</p>
+                <button class="btn btn-save" type="button" id="registerBranchBtn">🏪 Sajili na Fungua Tawi</button>
+              </div>
+            </div>
+            <div class="branch-workspace-summary" id="branchSetupSummary" aria-live="polite"></div>
+            <div class="staff-branch-section" id="staffBranchSection">
+              <h3 class="staff-branch-title">👤 Weka Muuzaji kwa Tawi</h3>
+              <p class="panel-note panel-note-tight">Kila muuzaji anaingia kwenye tawi alilopewa tu</p>
+              <div class="add-grid staff-assign-grid">
+                <div class="field"><label>Muuzaji</label><select id="staffAssignUser"></select></div>
+                <div class="field"><label>Tawi</label><select id="staffAssignBranch"></select></div>
+              </div>
+              <div class="actions" style="margin-top:10px">
+                <button class="btn btn-save btn-sm" type="button" id="saveStaffBranchBtn">💾 Hifadhi Tawi la
+                  Muuzaji</button>
+              </div>
+              <div id="staffBranchList" class="staff-branch-list-wrap"></div>
+            </div>
+            <div id="branchesList" class="branches-list"></div>
+          </section>
+
+          <section class="panel admin-view hidden" id="staffPanel" data-view-title="Wafanyakazi"
+            data-view-sub="Akaunti, nenosiri, na matawi">
+            <div class="staff-sales-panel">
+              <div class="staff-sales-header">
+                <div>
+                  <span class="staff-sales-eyebrow">RIPOTI YA TIMU</span>
+                  <h3>📈 Mauzo ya Wafanyakazi</h3>
+                  <p class="panel-note panel-note-tight">Mauzo ya siku, risiti, na mgao wa malipo kwa kila mfanyakazi.
+                  </p>
+                </div>
+                <label class="staff-sales-date"><span>Chagua siku</span><input id="staffSalesDate" type="date"
+                    aria-label="Chagua siku ya ripoti ya mauzo ya wafanyakazi"></label>
+              </div>
+              <div id="staffSalesSummary" class="staff-sales-summary"></div>
+              <div id="staffSalesPaymentMix" class="staff-payment-mix"></div>
+              <div id="staffSalesPerformance" class="staff-sales-performance" aria-live="polite"></div>
+            </div>
+            <div class="panel-head-row">
+              <div>
+                <h2>👥 Wafanyakazi / Staff</h2>
+                <p class="panel-note panel-note-tight">Ongeza meneja au muuzaji, badilisha nenosiri — Admin pekee</p>
+              </div>
+            </div>
+            <div class="staff-mgmt-grid">
+              <div class="staff-form-card">
+                <h3 class="staff-form-title">➕ Ongeza Akaunti</h3>
+                <div class="add-grid staff-add-grid">
+                  <div class="field"><label>Jina la mtumiaji</label><input id="staffAddUser" autocomplete="off"
+                      placeholder="mfano: john"></div>
+                  <div class="field"><label>Jukumu</label>
+                    <select id="staffAddRole">
+                      <option value="seller">Muuzaji</option>
+                      <option value="manager">Meneja</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Nenosiri</label><input id="staffAddPass" type="password"
+                      autocomplete="new-password" placeholder="Angalau herufi 6"></div>
+                  <div class="field"><label>Rudia nenosiri</label><input id="staffAddPass2" type="password"
+                      autocomplete="new-password" placeholder="Rudia nenosiri"></div>
+                  <div class="field hidden" id="staffAddBranchField"><label>Tawi (muuzaji)</label><select
+                      id="staffAddBranch"></select></div>
+                </div>
+                <div class="actions" style="margin-top:12px">
+                  <button class="btn btn-save btn-sm" type="button" id="addStaffBtn">➕ Ongeza Akaunti</button>
+                </div>
+              </div>
+              <div class="staff-form-card">
+                <h3 class="staff-form-title">🔑 Badilisha Nenosiri</h3>
+                <div class="add-grid staff-change-grid">
+                  <div class="field"><label>Mtumiaji</label><select id="staffChangeUser"></select></div>
+                  <div class="field"><label>Nenosiri jipya</label><input id="staffNewPass" type="password"
+                      autocomplete="new-password" placeholder="Angalau herufi 6"></div>
+                  <div class="field"><label>Rudia nenosiri</label><input id="staffNewPass2" type="password"
+                      autocomplete="new-password" placeholder="Rudia nenosiri"></div>
+                </div>
+                <div class="actions" style="margin-top:12px">
+                  <button class="btn btn-save btn-sm" type="button" id="changeStaffPassBtn">💾 Hifadhi Nenosiri</button>
+                </div>
+              </div>
+            </div>
+            <div class="staff-list-section">
+              <h3 class="staff-form-title">Orodha ya Wafanyakazi</h3>
+              <div id="staffList" class="staff-list"></div>
+            </div>
+          </section>
+
+          <section class="panel dashboard-panel admin-view" id="dashboardPanel" data-view-title="Dashboard"
+            data-view-sub="Muhtasari wa biashara — mauzo, stock, wateja">
+            <div class="panel-head-row dash-panel-head">
+              <div>
+                <h2>📊 Smart Dashboard</h2>
+                <p class="panel-note panel-note-tight">Muhtasari wa biashara — mauzo, stock, na wateja kwa muda halisi
+                </p>
+              </div>
+              <div class="report-actions dash-export-actions">
+                <button class="btn btn-back btn-sm" type="button" id="exportOrdersBtn">⬇ Oda</button>
+                <button class="btn btn-back btn-sm" type="button" id="exportUsersBtn">⬇ Wateja</button>
+                <button class="btn btn-back btn-sm" type="button" id="exportVisitsBtn">⬇ Wageni</button>
+                <button class="btn btn-back btn-sm" type="button" id="exportSalesBtn">⬇ Mauzo</button>
+                <button class="btn btn-back btn-sm" type="button" id="printEodBtn">📅 Funga Siku</button>
+                <button class="btn btn-save btn-sm" type="button" id="printReportBtn">🖨 Ripoti</button>
+              </div>
+            </div>
+            <div id="dashboardRoot" class="dashboard-root"></div>
+          </section>
+
+          <section class="panel sales-panel admin-view hidden" id="salesPanel" data-view-title="Smart POS"
+            data-view-sub="Mauzo, risiti, na stock — mfumo mmoja wa haraka">
+            <div class="panel-head-row seller-panel-head">
+              <div>
+                <h2 id="salesPanelTitle">⚡ Smart POS</h2>
+                <p class="panel-note panel-note-tight" id="salesPanelNote">Chagua bidhaa, ongeza kwenye risiti, rekodi
+                  malipo — stock hupungua otomatiki</p>
+              </div>
+            </div>
+            <div class="pos-smart-tabs" id="posSmartTabs" role="tablist">
+              <button type="button" class="pos-tab active" data-pos-tab="sell" role="tab" aria-selected="true">🛒
+                Uza</button>
+              <button type="button" class="pos-tab" data-pos-tab="receipts" role="tab" aria-selected="false">🧾 Risiti
+                Leo</button>
+            </div>
+            <div class="pos-pane pos-pane-sell" id="posPaneSell">
+              <div class="pos-smart-toolbar">
+                <input type="search" id="posSearch" class="pos-search" placeholder="🔍 Tafuta bidhaa..."
+                  autocomplete="off" enterkeyhint="search">
+                <div class="pos-cat-chips" id="posCatChips"></div>
+              </div>
+              <div class="pos-smart-suggestions hidden" id="posSmartSuggestions"></div>
+              <div class="pos-product-grid" id="posProductGrid"></div>
+              <div class="sales-record-grid" id="salesRecordGrid">
+                <div class="field field-product">
+                  <label>Bidhaa</label>
+                  <select id="saleItemSelect">
+                    <option value="">Chagua bidhaa...</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Kiasi</label>
+                  <input id="saleQty" type="number" min="0.01" step="0.01" placeholder="0.5 au 1" inputmode="decimal">
+                </div>
+                <div class="field field-price">
+                  <label>Bei (TSH)</label>
+                  <input id="saleTotal" type="number" min="0" placeholder="Inajazwa otomatiki">
+                  <small class="field-hint" id="salePriceHint">Chagua bidhaa kwanza</small>
+                </div>
+                <div class="field field-pay-select">
+                  <label>Malipo</label>
+                  <select id="salePayment">
+                    <option value="cash">Cash</option>
+                    <option value="mpesa">M-Pesa</option>
+                    <option value="lipa">Lipa namba</option>
+                  </select>
+                </div>
+                <div class="field seller-optional">
+                  <label>Simu (hiari)</label>
+                  <input id="salePhone" type="tel" placeholder="07XX XXX XXX" inputmode="tel">
+                </div>
+                <div class="field seller-optional">
+                  <label>Maelezo (hiari)</label>
+                  <input id="saleNotes" type="text" placeholder="Jina, delivery...">
+                </div>
+              </div>
+              <div class="seller-pay-quick hidden" id="sellerPayQuick" role="group" aria-label="Malipo">
+                <button type="button" class="seller-pay-btn active" data-pay="cash">💵 Cash</button>
+                <button type="button" class="seller-pay-btn" data-pay="mpesa">📱 M-Pesa</button>
+                <button type="button" class="seller-pay-btn" data-pay="lipa">💳 Lipa</button>
+              </div>
+              <div id="sellerTotalDisplay" class="seller-total-display hidden">
+                <span>Jumla ya Mauzo</span>
+                <strong id="sellerTotalBig">TSH 0</strong>
+              </div>
+              <div id="saleStockPreview" class="sale-stock-preview hidden" aria-live="polite"></div>
+              <div class="sales-qty-presets" id="saleQtyPresets"></div>
+              <button type="button" class="seller-more-toggle hidden" id="sellerMoreToggle">+ Simu / Maelezo
+                (hiari)</button>
+              <div class="sale-cart-wrap hidden" id="saleCartWrap">
+                <div class="sale-cart-head">
+                  <h3>🧾 Risiti ya Mauzo</h3>
+                  <button type="button" class="btn btn-reset btn-sm" id="clearSaleCartBtn">Futa</button>
+                </div>
+                <p class="pos-draft-note">Rasimu inahifadhiwa kwenye kifaa hiki unapoongeza bidhaa.</p>
+                <div id="saleCartList" class="sale-cart-list"></div>
+                <div class="sale-cart-footer">
+                  <div class="sale-cart-total"><span>Jumla Risiti</span><strong id="saleCartTotal">TSH 0</strong></div>
+                  <button class="btn btn-save" type="button" id="recordSaleCartBtn">✓ Rekodi Risiti</button>
+                </div>
+              </div>
+              <div class="pos-cash-change hidden" id="posCashChange">
+                <div class="field">
+                  <label>Mteja analipa (TSH)</label>
+                  <input id="posCashPaid" type="number" min="0" step="100" placeholder="Weka kiasi alichotoa"
+                    inputmode="numeric">
+                </div>
+                <div class="pos-change-due">
+                  <span>Rudisha mteja</span>
+                  <strong id="posChangeDue">—</strong>
+                </div>
+              </div>
+              <div class="actions seller-record-actions">
+                <button class="btn btn-back seller-add-cart-btn" type="button" id="addToSaleCartBtn">+ Ongeza kwenye
+                  Risiti</button>
+                <button class="btn btn-save seller-record-btn" type="button" id="recordSaleBtn">✓ Rekodi Mauzo</button>
+              </div>
+            </div><!-- /.pos-pane-sell -->
+            <div class="pos-pane pos-pane-receipts hidden" id="posPaneReceipts">
+              <div class="pos-receipts-head">
+                <p class="panel-note panel-note-tight">Risiti zote za leo — bonyeza kuchapisha tena</p>
+                <button type="button" class="btn btn-back btn-sm" id="posRefreshReceiptsBtn">↻ Sasisha</button>
+              </div>
+              <div id="posReceiptsList" class="pos-receipts-list"></div>
+            </div>
+          </section>
+
+          <section class="panel admin-view hidden" id="salesItemsSection" data-view-title="Bidhaa za Mauzo"
+            data-view-sub="Orodha ya bidhaa na bei za POS">
+            <div class="panel-head-row">
+              <div>
+                <h2>📦 Bidhaa za Mauzo</h2>
+                <p class="panel-note panel-note-tight">Simamia nyama, vinywaji, matunda na bidhaa nyingine kwa bei na
+                  stock za kila tawi</p>
+              </div>
+            </div>
+            <div class="add-grid">
+              <div class="field"><label>Jina la bidhaa</label><input id="salesItemName" placeholder="Mfano: Choma">
+              </div>
+              <div class="field"><label>Aina</label>
+                <select id="salesItemCategory">
+                  <option>Vinywaji</option>
+                  <option>Matunda</option>
+                  <option>Mboga</option>
+                  <option>Choma</option>
+                  <option>Choma ya Foil</option>
+                  <option>Rosti</option>
+                  <option>Kavu</option>
+                  <option>Nyama</option>
+                  <option>Kisinia</option>
+                  <option>Mix</option>
+                  <option>Zege</option>
+                  <option>Chakula</option>
+                  <option>Sides</option>
+                  <option>Nyingine</option>
+                </select>
+                <input id="salesItemCategoryCustom" class="hidden" placeholder="Andika aina nyingine" maxlength="40"
+                  aria-label="Aina nyingine ya bidhaa">
+              </div>
+              <div class="field"><label>Kipimo cha kuuza na stock</label>
+                <select id="salesItemUnit">
+                  <option value="KG">KG (kilo)</option>
+                  <option value="Lita">Lita</option>
+                  <option value="Chupa">Chupa</option>
+                  <option value="Kopo">Kopo</option>
+                  <option value="Glasi">Glasi</option>
+                  <option value="Kipande">Kipande</option>
+                  <option value="Tunda">Tunda</option>
+                  <option value="Fungu">Fungu</option>
+                  <option value="Sahani">Sahani</option>
+                  <option value="Kifurushi">Kifurushi</option>
+                  <option value="Pakiti">Pakiti</option>
+                </select>
+              </div>
+              <div class="field"><label>Bei ya kuuza (TSH)</label><input id="salesItemPrice" type="number" min="0"
+                  placeholder="18000"></div>
+              <div class="field"><label>Bei ya kununua / gharama (TSH)</label><input id="salesItemCost" type="number"
+                  min="0" placeholder="12000" title="Gharama kwa kipimo — inatumika kuhesabu faida"></div>
+              <div class="field"><label>Stock ya kuanza</label><input id="salesItemStock" type="number" min="0"
+                  step="0.01" placeholder="Mfano: 20"></div>
+              <div class="field"><label>Onyo chini (low stock)</label><input id="salesItemLowStock" type="number"
+                  min="0" step="0.01" placeholder="Mfano: 3"></div>
+            </div>
+            <div class="actions" style="margin-top:14px">
+              <button class="btn btn-save" type="button" id="addSalesItemBtn">➕ Ongeza Bidhaa</button>
+              <button class="btn btn-back" type="button" id="syncMenuToPosBtn">🔄 Linganisha bei kutoka Menu</button>
+            </div>
+            <div id="salesItemsList" class="sales-items-list"></div>
+          </section>
+
+          <section class="panel admin-view hidden" id="stockPanel" data-view-title="Stock"
+            data-view-sub="Fuatilia na simamia stock ya bidhaa kwa tawi">
+            <div class="panel-head-row">
+              <div>
+                <h2>📦 Stoo / Stock</h2>
+                <p class="panel-note panel-note-tight" id="stockPanelNote">Ongeza stock ya bidhaa yoyote, fuatilia kiasi
+                  kilichobaki — mauzo hupunguza otomatiki</p>
+              </div>
+              <button class="btn btn-save" type="button" id="addBranchStockBtn">➕ Ongeza Stock kwa Tawi</button>
+            </div>
+            <div class="report-summary" id="stockSummary"></div>
+            <div id="stockAlerts" class="stock-alerts"></div>
+            <div class="stock-toolbar">
+              <input id="stockSearch" type="search" placeholder="Tafuta bidhaa au aina..."
+                aria-label="Tafuta bidhaa kwenye stock">
+              <select id="stockStatusFilter" aria-label="Chuja stock kwa hali">
+                <option value="all">Bidhaa zote</option>
+                <option value="low">Stock chini</option>
+                <option value="out">Imeisha</option>
+                <option value="ok">Stock salama</option>
+              </select>
+            </div>
+            <div id="stockList" class="stock-list"></div>
+            <div class="stock-log-section hidden" id="stockLogSection">
+              <div class="panel-head-row stock-log-head">
+                <h3>📋 Historia ya Stock</h3>
+                <p class="panel-note panel-note-tight">Mauzo, ongezeko, na uharibifu — mabadiliko yote ya stoo</p>
+              </div>
+              <div id="stockLogList" class="stock-log-list"></div>
+            </div>
+          </section>
+
+          <section class="panel reports-panel admin-view hidden" id="reportsPanel" data-view-title="Ripoti"
+            data-view-sub="Wateja, oda, mauzo, na wageni">
+            <div class="panel-head-row">
+              <h2>📋 Ripoti</h2>
+              <div class="report-tabs" id="reportTabs">
+                <button type="button" class="report-tab active" data-tab="users">Wateja</button>
+                <button type="button" class="report-tab" data-tab="orders">Oda Zote</button>
+                <button type="button" class="report-tab" data-tab="profit">Faida & Hasara</button>
+                <button type="button" class="report-tab" data-tab="sales">Mauzo</button>
+                <button type="button" class="report-tab" data-tab="visits">Wageni</button>
+              </div>
+            </div>
+
+            <div class="report-pane active" id="usersPane">
+              <div class="report-summary" id="usersSummary"></div>
+              <div class="user-toolbar">
+                <div class="user-search-wrap">
+                  <span class="user-search-icon">🔍</span>
+                  <input type="search" id="userSearch" class="user-search" placeholder="Tafuta simu, mgeni, mahali...">
+                </div>
+                <div class="user-filters" id="userFilters">
+                  <button type="button" class="user-filter active" data-filter="all">Wote</button>
+                  <button type="button" class="user-filter" data-filter="customer">Waliagiza</button>
+                  <button type="button" class="user-filter" data-filter="visitor">Wageni tu</button>
+                </div>
+              </div>
+              <div id="usersList" class="users-list"></div>
+            </div>
+
+            <div class="report-pane" id="ordersPane">
+              <div class="report-summary" id="ordersSummary"></div>
+              <div class="panel-head-row report-toolbar">
+                <p class="panel-note panel-note-tight">Oda zilizotumwa kupitia WhatsApp/SMS</p>
+                <button class="btn btn-reset btn-sm" type="button" id="clearOrdersBtn">Futa oda</button>
+              </div>
+              <div id="ordersList" class="orders-list"></div>
+            </div>
+
+            <div class="report-pane" id="profitPane">
+              <div class="profit-toolbar">
+                <div class="profit-period-tabs" id="profitPeriodTabs" role="tablist">
+                  <button type="button" class="profit-period-tab active" data-profit-period="today">Leo</button>
+                  <button type="button" class="profit-period-tab" data-profit-period="week">Wiki 7</button>
+                  <button type="button" class="profit-period-tab" data-profit-period="month">Mwezi</button>
+                  <button type="button" class="profit-period-tab" data-profit-period="all">Zote</button>
+                </div>
+                <button class="btn btn-back btn-sm" type="button" id="exportProfitBtn">⬇ Pakua CSV</button>
+              </div>
+              <div id="profitReportRoot" class="profit-report-root"></div>
+            </div>
+
+            <div class="report-pane" id="salesPane">
+              <div class="report-summary" id="salesSummary"></div>
+              <div class="panel-head-row report-toolbar">
+                <p class="panel-note panel-note-tight">Mauzo yaliyorekodi na wafanyakazi — Admin/Meneja wanaweza
+                  kuhariri au kufuta</p>
+                <button class="btn btn-reset btn-sm hidden" type="button" id="clearSalesBtn">Futa mauzo</button>
+              </div>
+              <div id="salesBreakdown" class="sales-breakdown"></div>
+              <div id="salesList" class="sales-list"></div>
+            </div>
+
+            <div class="report-pane" id="visitsPane">
+              <div class="report-summary" id="visitsSummary"></div>
+              <div class="panel-head-row report-toolbar">
+                <p class="panel-note panel-note-tight">Orodha ya wageni waliofungua menu</p>
+                <button class="btn btn-reset btn-sm" type="button" id="clearVisitsBtn">Futa wageni</button>
+              </div>
+              <div class="report-table-wrap">
+                <table class="report-table" id="visitsTable">
+                  <thead>
+                    <tr>
+                      <th>Muda</th>
+                      <th>Mgeni</th>
+                      <th>Kifaa</th>
+                      <th>Ukurasa</th>
+                      <th>Chanzo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="visitsList"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <div class="admin-view-group hidden" id="menuView" data-view-title="Menu & Bei"
+            data-view-sub="Bei za menu na bidhaa mpya">
+            <div class="panel hidden" id="priceSection">
+              <h2>💰 Bei za Menu</h2>
+              <p class="panel-note">Badilisha bei kisha bonyeza Save Changes chini.</p>
+            </div>
+
+            <div id="priceForms"></div>
+
+            <div class="panel hidden" id="menuSection">
+              <h2>➕ Ongeza Menu Smart</h2>
+              <p class="panel-note">Ongeza menu kwenye ukurasa wa wateja, POS, bei ya gharama na stock kwa hatua moja.
+              </p>
+              <div class="add-grid">
+                <div class="field"><label>Jina la menu</label><input id="newName" placeholder="Mfano: Kisinia Special">
+                </div>
+                <div class="field"><label>Aina</label>
+                  <select id="newCategory">
+                    <option>Kitimoto</option>
+                    <option>Choma</option>
+                    <option>Choma ya Foil</option>
+                    <option>Rosti</option>
+                    <option>Kavu</option>
+                    <option>Kisinia Packages</option>
+                    <option>Mixed Packages</option>
+                    <option>Zege</option>
+                    <option>Sides</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="field"><label>Bei ya kuuza (TSH)</label><input id="newPrice" type="number" min="0"
+                    placeholder="25000"></div>
+                <div class="field"><label>Serving / Size</label><input id="newSize" placeholder="½ KG"></div>
+                <div class="field"><label>Kipimo cha POS</label><select id="newUnit">
+                    <option value="KG">KG (kilo)</option>
+                    <option value="Kipande">Kipande</option>
+                    <option value="Sahani">Sahani</option>
+                    <option value="Kifurushi">Kifurushi</option>
+                  </select></div>
+                <div class="field"><label>Gharama kwa kipimo (TSH)</label><input id="newCost" type="number" min="0"
+                    placeholder="Mfano: 16000"></div>
+                <div class="field"><label>Stock ya kuanza</label><input id="newStock" type="number" min="0" step="0.01"
+                    placeholder="Mfano: 10"></div>
+                <div class="field"><label>Onyo stock chini</label><input id="newLowStock" type="number" min="0"
+                    step="0.01" placeholder="Mfano: 2"></div>
+                <div class="field full"><label>Description</label><textarea id="newDesc"
+                    placeholder="Maelezo mafupi ya menu..." rows="3"></textarea></div>
+                <div class="field full"><label>Image URL (optional)</label><input id="newImage"
+                    placeholder="https://..."></div>
+              </div>
+              <label class="smart-menu-pos-toggle"><input id="newAddToPos" type="checkbox" checked> <span>Ongeza pia
+                  kwenye POS na uanze kufuatilia stock moja kwa moja</span></label>
+              <div class="actions" style="margin-top:16px">
+                <button class="btn btn-save" type="button" id="addMenuBtn">✨ Ongeza Menu Smart</button>
+              </div>
+            </div>
+
+            <div class="panel hidden" id="customMenuSection">
+              <h2>📋 My Added Menus</h2>
+              <div id="customMenus"></div>
+            </div>
+
+            <div class="panel hidden" id="saveSection">
+              <div class="actions">
+                <button class="btn btn-save" type="button" id="saveBtn">💾 Save Changes</button>
+                <a class="btn btn-back" href="index.html">👀 Preview Menu</a>
+              </div>
+            </div>
+          </div>
+
+          <section class="panel admin-view hidden" id="toolsPanel" data-view-title="Zana za Mfumo"
+            data-view-sub="Backup na usalama wa data">
+            <div class="panel-head-row">
+              <div>
+                <h2>🔧 Zana za Mfumo / Tools</h2>
+                <p class="panel-note panel-note-tight">Chelezo data, rudisha nakala, na usalama wa biashara</p>
+              </div>
+            </div>
+            <div class="tools-grid">
+              <article class="tools-card tools-card-wide" id="cloudSetupCard">
+                <h3>☁️ Unganisha Supabase — Oda za Mtandaoni</h3>
+                <p class="panel-note panel-note-tight">Database rahisi — URL + Anon Key tu. Baada ya kuunganisha,
+                  <b>data yote</b> (menu, stock, mauzo, oda, wafanyakazi) inahifadhiwa online.</p>
+                <div class="cloud-setup-grid">
+                  <label class="field cloud-enable-field">
+                    <input type="checkbox" id="cloudEnabled"> Wezesha oda za mtandaoni
+                  </label>
+                  <div class="field full"><label>Supabase Project URL</label><input id="cloudSupabaseUrl"
+                      autocomplete="off" placeholder="https://xxxxx.supabase.co"></div>
+                  <div class="field full"><label>Supabase Anon Key (public)</label><input id="cloudSupabaseKey"
+                      autocomplete="off" placeholder="eyJhbGciOiJIUzI1NiIs..."></div>
+                </div>
+                <div class="actions cloud-setup-actions">
+                  <button class="btn btn-save btn-sm" type="button" id="saveCloudConfigBtn">💾 Hifadhi &
+                    Unganisha</button>
+                  <button class="btn btn-back btn-sm" type="button" id="testCloudConfigBtn">🔌 Jaribu
+                    Muunganisho</button>
+                  <button class="btn btn-back btn-sm" type="button" id="downloadCloudConfigBtn">⬇ Pakua
+                    cloud-config.js</button>
+                  <a class="btn btn-back btn-sm" href="https://supabase.com/dashboard" target="_blank"
+                    rel="noopener">Supabase Dashboard ↗</a>
+                </div>
+                <p id="cloudStatusText" class="cloud-setup-status">Haijaunganishwa bado.</p>
+                <div class="cloud-status-pill cloud-status-off" id="cloudStatusPill">Offline</div>
+                <div class="cloud-table-status hidden" id="cloudTableStatus">
+                  <span class="cloud-table-label">Jedwali la Supabase:</span>
+                  <div class="cloud-table-chips" id="cloudTableChips"></div>
+                </div>
+                <div class="cloud-migration-box hidden" id="cloudMigrationBox">
+                  <p class="cloud-migration-title">⚠️ Jedwali <b>app_storage</b> halipo — menu, stock, na matawi
+                    hazitasave online bila hili.</p>
+                  <p class="panel-note panel-note-tight">1. Fungua <a href="https://supabase.com/dashboard"
+                      target="_blank" rel="noopener">Supabase SQL Editor</a> → 2. Nakili SQL hapa chini → 3. Run → 4.
+                    Bonyeza Jaribu Muunganisho tena</p>
+                  <textarea id="cloudMigrationSql" class="cloud-migration-sql" readonly rows="12"
+                    spellcheck="false"></textarea>
+                  <div class="actions" style="margin-top:10px">
+                    <button class="btn btn-save btn-sm" type="button" id="copyCloudMigrationBtn">📋 Nakili SQL</button>
+                    <a class="btn btn-back btn-sm" id="cloudSqlEditorLink" href="https://supabase.com/dashboard"
+                      target="_blank" rel="noopener">Fungua SQL Editor ↗</a>
+                  </div>
+                </div>
+              </article>
+              <article class="tools-card">
+                <h3>🧹 Futa Data ya Simu (Local)</h3>
+                <p>Futa data yote kwenye browser hii — kisha vuta tena kutoka Supabase ikiwa imeunganishwa.</p>
+                <p class="panel-note panel-note-tight"><b>Cloud config</b> inabaki. Pakua backup kwanza ikiwa unahitaji
+                  nakala.</p>
+                <button class="btn btn-reset btn-sm" type="button" id="clearLocalDataBtn">🗑 Futa Local & Vuta
+                  Cloud</button>
+              </article>
+              <article class="tools-card">
+                <h3>💾 Chelezo Data (Backup)</h3>
+                <p>Pakua nakala kamili ya mauzo, stock, oda, matawi, na wafanyakazi.</p>
+                <button class="btn btn-save btn-sm" type="button" id="exportBackupBtn">⬇ Pakua Backup JSON</button>
+              </article>
+              <article class="tools-card">
+                <h3>📂 Rudisha Data (Restore)</h3>
+                <p>Rejesha data kutoka faili ya backup. <b>Itaandika juu ya data ya sasa.</b></p>
+                <label class="tools-file-label">
+                  <input type="file" id="importBackupInput" accept=".json,application/json" hidden>
+                  <span class="btn btn-back btn-sm">📂 Chagua Faili ya Backup</span>
+                </label>
+              </article>
+            </div>
+          </section>
+
+        </div><!-- /.admin-views -->
+      </main>
+    </div><!-- /.admin-layout -->
+
+    <nav class="admin-mobile-nav hidden" id="adminMobileNav" aria-label="Menyu ya simu"></nav>
+
+    <nav class="seller-quick-bar hidden" id="sellerQuickBar" aria-label="Mauzo haraka">
+      <button type="button" class="seller-tab" data-seller-tab="sellerOrdersPanel">
+        <span>🛎️</span><small>Oda</small>
+      </button>
+      <button type="button" class="seller-tab active" data-seller-tab="salesPanel" data-pos-tab="sell">
+        <span>🛒</span><small>Uza</small>
+      </button>
+      <button type="button" class="seller-tab" data-seller-tab="salesPanel" data-pos-tab="receipts">
+        <span>🧾</span><small>Risiti</small>
+      </button>
+      <button type="button" class="seller-tab" data-seller-tab="stockPanel">
+        <span>📦</span><small>Stock</small>
+      </button>
+      <div class="seller-tab-total" id="sellerQuickTotal">Leo: TSH 0</div>
+    </nav>
+  </div>
+
+  <div class="admin-dialog" id="adminDialog" aria-hidden="true" role="dialog" aria-modal="true"
+    aria-labelledby="adminDialogTitle">
+    <div class="admin-dialog-backdrop" id="adminDialogBackdrop"></div>
+    <div class="admin-dialog-sheet">
+      <div id="adminDialogBody"></div>
+      <div class="admin-dialog-actions">
+        <button type="button" class="btn btn-reset btn-sm hidden" id="adminDialogCancel">Ghairi</button>
+        <button type="button" class="btn btn-save" id="adminDialogOk">Sawa ✓</button>
+      </div>
+    </div>
+  </div>
+  <div class="admin-toast" id="adminToast" aria-live="polite"></div>
+
+  <script src="assets/js/cloud-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/orders-cloud.js"></script>
+  <script src="assets/js/cloud-sync.js"></script>
+  <script src="assets/js/smart-sync.js"></script>
+  <script src="assets/js/admin.js"></script>
 </body>
+
 </html>

@@ -1707,8 +1707,14 @@
       setError('Weka username au barua pepe pamoja na nenosiri.');
       return;
     }
+    // Support staff usernames created by the admin portal as login aliases.
+    // The password is still checked by Supabase Auth; local account data is only
+    // used to resolve a username to its Auth email, never to authenticate.
     const usernameEmails = { admin: 'clever@gmail.com', clever: 'clever@gmail.com' };
-    const email = loginName.includes('@') ? loginName : usernameEmails[loginName];
+    const staffMatch = loginName.includes('@') ? null : getAllAccounts().find(account =>
+      String(account.user || '').trim().toLowerCase() === loginName && account.email
+    );
+    const email = loginName.includes('@') ? loginName : (staffMatch?.email || usernameEmails[loginName]);
     if (!email) {
       setError('Username hii haijaunganishwa na akaunti ya barua pepe.');
       return;
@@ -1717,7 +1723,15 @@
     const sb = window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey
       ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
     if (!sb) { setError('Supabase haijaunganishwa. Wasiliana na Admin.'); return; }
-    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+    let data;
+    let error;
+    try {
+      ({ data, error } = await sb.auth.signInWithPassword({ email, password: pass }));
+    } catch (err) {
+      console.error('Supabase sign-in failed', err);
+      setError('Imeshindikana kuwasiliana na Supabase. Angalia intaneti kisha ujaribu tena.');
+      return;
+    }
     const user = data?.user;
     const role = user?.app_metadata?.role;
     const branchId = user?.app_metadata?.branch_id || '';
@@ -1737,6 +1751,76 @@
     setError('');
     createSession(user.email, role, branchId);
     showApp();
+  }
+
+  async function sendPasswordRecovery() {
+    const loginName = ($('username')?.value || '').trim().toLowerCase();
+    if (!loginName) {
+      setError('Weka barua pepe yako ya kazi kwenye sehemu ya username kwanza.');
+      $('username')?.focus();
+      return;
+    }
+    const usernameEmails = { admin: 'clever@gmail.com', clever: 'clever@gmail.com' };
+    const staffMatch = loginName.includes('@') ? null : getAllAccounts().find(account =>
+      String(account.user || '').trim().toLowerCase() === loginName && account.email
+    );
+    const email = loginName.includes('@') ? loginName : (staffMatch?.email || usernameEmails[loginName]);
+    if (!email) {
+      setError('Username hii haina barua pepe iliyounganishwa. Tumia barua pepe yako ya kazi.');
+      return;
+    }
+    const cfg = window.CleverOrdersCloud?.config?.();
+    const sb = window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey
+      ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+    if (!sb) { setError('Supabase haijaunganishwa. Wasiliana na Admin.'); return; }
+
+    const button = $('forgotPassword');
+    if (button) button.disabled = true;
+    try {
+      const redirectTo = new URL('admin.html', window.location.href).href;
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      setError('');
+      alert('Ikiwa akaunti ipo, kiungo cha kubadilisha nenosiri kimetumwa kwenye barua pepe hiyo. Angalia pia Spam.');
+    } catch (err) {
+      console.error('Password recovery request failed', err);
+      setError('Imeshindikana kutuma kiungo. Hakikisha barua pepe ni sahihi na jaribu tena.');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function handlePasswordRecovery() {
+    const params = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const recovery = params.get('type') === 'recovery' || hash.get('type') === 'recovery';
+    if (!recovery) return;
+
+    const cfg = window.CleverOrdersCloud?.config?.();
+    const sb = window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey
+      ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+    if (!sb) { setError('Supabase haijaunganishwa. Kiungo hakijaweza kufunguliwa.'); return; }
+
+    const { data, error } = await sb.auth.getSession();
+    if (error || !data?.session) {
+      setError('Kiungo cha kubadilisha nenosiri kimeisha muda au si sahihi. Omba kiungo kipya.');
+      return;
+    }
+    const password = window.prompt('Weka nenosiri jipya (angalau herufi 6):');
+    if (password === null) return;
+    if (password.length < 6) {
+      setError('Nenosiri jipya lazima liwe na angalau herufi 6. Fungua kiungo tena kujaribu.');
+      return;
+    }
+    const result = await sb.auth.updateUser({ password });
+    if (result.error) {
+      setError('Nenosiri halikubadilika. Fungua kiungo kipya na ujaribu tena.');
+      return;
+    }
+    await sb.auth.signOut();
+    history.replaceState(null, '', window.location.pathname);
+    $('username').value = result.data?.user?.email || '';
+    setError('Nenosiri limebadilishwa. Sasa ingia kwa nenosiri jipya.');
   }
 
   function logout() {
@@ -6137,6 +6221,7 @@ alter table public.app_storage replica identity full;`;
       }
     });
     $('loginForm')?.addEventListener('submit', e => { e.preventDefault(); login(); });
+    $('forgotPassword')?.addEventListener('click', sendPasswordRecovery);
     $('togglePass')?.addEventListener('click', togglePassword);
     $('logoutBtn')?.addEventListener('click', logout);
     $('saveBtn')?.addEventListener('click', save);
@@ -6237,6 +6322,7 @@ alter table public.app_storage replica identity full;`;
     const cfg = window.CleverOrdersCloud?.config?.();
     if (window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey) {
       const authClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      handlePasswordRecovery();
       authClient.auth.getSession().then(({ data }) => {
         const user = data?.session?.user;
         const role = user?.app_metadata?.role;

@@ -1668,6 +1668,18 @@ body {
   opacity: 0.75;
 }
 .toggle-pass:hover { opacity: 1; background: var(--surface-2); }
+.login-recovery {
+  display: block;
+  margin: -4px 0 8px auto;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--maroon);
+  font: 700 0.78rem var(--font-body);
+  cursor: pointer;
+}
+.login-recovery:hover { text-decoration: underline; }
+.login-recovery:disabled { opacity: 0.6; cursor: wait; }
 
 .login-submit {
   width: 100%;

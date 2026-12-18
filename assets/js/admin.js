@@ -725,6 +725,7 @@
   async function addStaffAccount() {
     if (!hasPerm('staff_manage')) return;
     const user = ($('staffAddUser')?.value || '').trim().toLowerCase();
+    const email = ($('staffAddEmail')?.value || '').trim().toLowerCase();
     const pass = $('staffAddPass')?.value || '';
     const pass2 = $('staffAddPass2')?.value || '';
     const role = $('staffAddRole')?.value || 'seller';
@@ -738,8 +739,12 @@
       showAdminToast('Jina la mtumiaji: herufi ndogo, namba, . _ - tu.', 'warn');
       return;
     }
-    if (!pass || pass.length < 6) {
-      showAdminToast('Nenosiri lazima liwe angalau herufi 6.', 'warn');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showAdminToast('Weka barua pepe sahihi ya mfanyakazi.', 'warn');
+      return;
+    }
+    if (!pass || pass.length < 8) {
+      showAdminToast('Nenosiri lazima liwe angalau herufi 8.', 'warn');
       return;
     }
     if (pass !== pass2) {
@@ -756,14 +761,14 @@
     }
 
     const list = getAllAccountsIncludingInactive();
-    if (list.some(a => a.user === user && a.active !== false)) {
+    if (list.some(a => (a.user === user || String(a.email || '').toLowerCase() === email) && a.active !== false)) {
       showAdminToast('Jina la mtumiaji lipo tayari.', 'warn');
       return;
     }
 
     const entry = {
       user,
-      pass,
+      email,
       role,
       active: true,
       protected: false,
@@ -783,26 +788,32 @@
     } else {
       list.push(entry);
     }
-    const cloud = window.CleverCloudSync;
-    if (!cloud?.isEnabled?.()) {
-      showAdminToast('Akaunti haijahifadhiwa. Unganisha Supabase kwanza.', 'warn');
-      return;
-    }
+    const cfg = window.CleverOrdersCloud?.config?.();
+    const sb = window.supabase?.createClient && cfg?.supabaseUrl && cfg?.supabaseAnonKey
+      ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+    if (!sb) { showAdminToast('Supabase haijaunganishwa.', 'warn'); return; }
+    const { data: sessionData } = await sb.auth.getSession();
+    if (!sessionData?.session) { showAdminToast('Ingia tena kama Admin kisha ujaribu.', 'warn'); return; }
     const button = $('addStaffBtn');
     const oldLabel = button?.innerHTML;
-    if (button) { button.disabled = true; button.textContent = '⏳ Inahifadhi database...'; }
+    if (button) { button.disabled = true; button.textContent = '⏳ Inatengeneza akaunti...'; }
     try {
+      const { error: createError } = await sb.functions.invoke('admin-create-staff', {
+        body: { email, password: pass, role, branchId: role === 'seller' ? branchId : null }
+      });
+      if (createError) throw createError;
       await saveDatabaseFirst(STAFF_BRANCHES_KEY, branchMap);
-      await saveDatabaseFirst(STAFF_ACCOUNTS_KEY, list);
+      const safeStaffList = list.map(({ pass: _legacyPassword, ...account }) => account);
+      await saveDatabaseFirst(STAFF_ACCOUNTS_KEY, safeStaffList);
     } catch (err) {
       console.error('Could not register staff account in database', err);
-      showAdminToast('Akaunti haijahifadhiwa database: ' + (err.message || 'Angalia Supabase kisha ujaribu tena.'), 'warn');
+      showAdminToast('Akaunti haikutengenezwa: ' + (err.message || 'Angalia Supabase na Edge Function.'), 'warn');
       return;
     } finally {
       if (button) { button.disabled = false; button.innerHTML = oldLabel; }
     }
 
-    ['staffAddUser', 'staffAddPass', 'staffAddPass2'].forEach(id => { if ($(id)) $(id).value = ''; });
+    ['staffAddUser', 'staffAddEmail', 'staffAddPass', 'staffAddPass2'].forEach(id => { if ($(id)) $(id).value = ''; });
     renderStaffManagement();
     renderStaffAssignments();
     showAdminToast('✓ Akaunti imeongezwa: ' + user + ' (' + (ROLE_LABELS[role] || role) + ')');

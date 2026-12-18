@@ -19,6 +19,16 @@ Staff sign in to `admin.html` with their Supabase Auth email and password. The a
 
 The migration keeps public menu and branch reads and customer order submission available. Reading orders, sales, stock, and staff records requires a signed-in staff account; seller database access is limited to the branch claim. Do not retain any old permissive `*_public_*` policies after running the migration. The publishable key remains visible in browser code by design; keep service-role and payment secrets server-side.
 
+### Register staff from Admin
+
+Deploy the `admin-create-staff` Edge Function once so Admin → Wafanyakazi can create actual Supabase Auth accounts:
+
+```sh
+npx supabase functions deploy admin-create-staff
+```
+
+The function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`, verifies the caller is an authenticated admin, creates a confirmed account, and sets the role (plus `branch_id` for sellers) in protected app metadata. Do not put a service-role key in browser code. Registration requires the employee's work email, username alias, role, branch for sellers, and a password of at least 8 characters. The password is sent only to Supabase Auth and is not saved in the staff list.
+
 ## Snippe online payment
 
 Customer checkout offers Snippe mobile-money checkout. The order total is the menu total; there is no service fee, and delivery is paid separately. The order is saved first, Snippe collects the exact order total on its hosted checkout page, and the signed webhook changes the order payment state to **Imelipwa** only after confirmation.

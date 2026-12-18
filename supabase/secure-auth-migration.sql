@@ -54,7 +54,7 @@ create policy sales_admin_delete on public.sales for delete to authenticated usi
 -- The public menu and branch directory are readable by customers. Other records
 -- require staff login. Only admins/managers can change shared configuration.
 create policy app_storage_public_menu_read on public.app_storage for select to anon, authenticated
-  using (storage_key in ('cleverKitimotoMenuV1', 'cleverKitimotoCustomMenusV1', 'cleverKitimotoBranchesV1'));
+  using (storage_key in ('cleverKitimotoMenuV1', 'cleverKitimotoCustomMenusV1', 'cleverKitimotoKisiniaPackagesV1', 'cleverKitimotoBranchesV1'));
 create policy app_storage_staff_read on public.app_storage for select to authenticated
   using (public.is_staff() and storage_key <> 'cleverKitimotoStaffAccountsV1');
 create policy app_storage_admin_manager_insert on public.app_storage for insert to authenticated

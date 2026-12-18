@@ -29,8 +29,9 @@
   ];
 
   const SIZE_DETAIL = '0.5 KG';
+  const KISINIA_KEY = 'cleverKitimotoKisiniaPackagesV1';
 
-  const KISINIA_GROUPS = [
+  const DEFAULT_KISINIA_GROUPS = [
     {
       title: 'Kisinia Packages',
       subtitle: 'Kula Kitimoto kwenye kisinia',
@@ -77,6 +78,14 @@
       ]
     }
   ];
+
+  function getKisiniaGroups() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KISINIA_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch { /* Use bundled defaults until Supabase data is available. */ }
+    return DEFAULT_KISINIA_GROUPS;
+  }
 
   const KISINIA_EAT_OPTIONS = [
     { diners: 1, label: 'Mtu 1', icon: '👤', priceKey: 'single', name: 'Kisinia Single', detail: 'Mtu 1' },
@@ -1698,7 +1707,7 @@
   }
 
   function findKisiniaItem(priceKey) {
-    for (const group of KISINIA_GROUPS) {
+    for (const group of getKisiniaGroups()) {
       const item = group.items.find(i => i.priceKey === priceKey);
       if (item) return item;
     }
@@ -1775,7 +1784,7 @@
   function renderKisiniaQuickOrder() {
     const root = document.getElementById('kisiniaRoot');
     if (!root) return;
-    root.innerHTML = KISINIA_GROUPS.map(group => `
+    root.innerHTML = getKisiniaGroups().map(group => `
       <div class="kisinia-group">
         <div class="kisinia-group-head">
           <h3>${esc(group.title)}</h3>
